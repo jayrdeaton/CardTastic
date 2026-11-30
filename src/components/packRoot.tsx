@@ -107,8 +107,9 @@ export function useFeedbackSounds(): FeedbackSounds {
 }
 
 /** The three How to Play cards (constants/guideSteps.tsx) teach the whole suite, so they're the pack's, never a game's:
- * shown on Home's first launch (Home's useAutoShowGuide, held back while a cold launch resumes a deal) and from Home's
- * Settings. The seen version stays Solitaire's own `guide` key. */
+ * shown over the board the first time any solitaire game is started (the shell's StartGuide; GameChrome holds the clock
+ * meanwhile), never over a Daily Deal (app/play/[game].tsx), and from Home's Settings. The seen version stays Solitaire's
+ * own `guide` key. */
 export const packGuide: PackGuide = {
   version: GUIDE_VERSION,
   selectVersionSeen: (state) => selectGuideVersionSeen(state as unknown as RootState),

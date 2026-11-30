@@ -6,6 +6,7 @@
 
 import { useKeepAwake } from '@rific/core'
 import { type AnyCard, CardSizeProvider, isJoker, rankLabel } from '@tastic/cards'
+import { useGuideCovering } from '@tastic/shell'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
@@ -90,8 +91,10 @@ export function SlapTable({ game, twoPlayer, rules, nextRules, cpu }: { game: 'r
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const quit = useQuitMatch()
-  // Settings or Quit Match? is up: the table holds.
-  const dialogOpen = settingsOpen || quit.asking
+  // The first match's How to Play cards are up, or about to be.
+  const guideCovering = useGuideCovering()
+  // Settings, Quit Match? or the cards are up: the table holds.
+  const dialogOpen = settingsOpen || quit.asking || guideCovering
   const appActive = useAppActive()
   const [resultShown, setResultShown] = useState(false)
   const [matchOver, setMatchOver] = useState(false)

@@ -44,6 +44,8 @@ export const crazyeights: GameDefinition = {
       const { eightsDraw, eightsSpecials } = (state as unknown as RootState).settings
       return { draw: eightsDraw, specials: eightsSpecials }
     },
-    getSteps: (input, context) => getEightsGuideSteps(context, input as EightsGuideInput)
+    getSteps: (input, context) => getEightsGuideSteps(context, input as EightsGuideInput),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

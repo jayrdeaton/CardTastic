@@ -10,7 +10,7 @@ export interface WarGuideInput {
   down?: WarDown
 }
 
-// War's own How to Play, shown on its tile's first tap: how to turn a card over, who takes the battle, and what a tie
+// War's own How to Play, shown over the table at its first match: how to turn a card over, who takes the battle, and what a tie
 // starts. The guide copy rules (constants/guideSteps.tsx): Title Case titles, bodies in two lines, no questions or
 // dashes, never "tap" to a desktop player.
 export function getWarGuideSteps({ touch }: { touch: boolean }, { down = 3 }: WarGuideInput = {}): GuideStep[] {

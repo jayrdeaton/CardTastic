@@ -16,7 +16,7 @@ const DRAW_BODIES: Record<EightsDrawRule, string> = {
   three: 'Draw up to three cards until one fits, or your turn passes.'
 }
 
-// Crazy Eights' own How to Play, shown on its tile's first tap: matching the pile, the wild 8s, what to do when nothing
+// Crazy Eights' own How to Play, shown over the table at its first match: matching the pile, the wild 8s, what to do when nothing
 // fits (as the player's rules have it), the special cards when they're on, winning, and how people share the phone. The
 // guide copy rules (constants/guideSteps.tsx): Title Case titles, bodies in two lines, no questions or dashes, never
 // "tap" to a desktop player.

@@ -11,7 +11,7 @@ export interface GinGuideInput {
   bonus?: GinBonusRule
 }
 
-// Gin Rummy's own How to Play, shown on its tile's first tap: what a meld is, how a turn goes, when to knock (as the
+// Gin Rummy's own How to Play, shown over the table at its first match: what a meld is, how a turn goes, when to knock (as the
 // player's rules have it), what gin is worth (and Big Gin, when it's on), and how two people share the phone. The guide copy rules (constants/guideSteps.tsx): Title Case titles,
 // bodies in two lines, no questions or dashes, never "tap" to a desktop player.
 export function getGinGuideSteps({ target, knock = 'ten', bonus = 'standard' }: GinGuideInput, { touch }: { touch: boolean }): GuideStep[] {

@@ -17,12 +17,13 @@ export const generateMetadata: GenerateMetadataFunction = (_request, { game }) =
 
 // A two-player game (one with a seat 2) holds a phone upright; the solitaire games follow the OS.
 export default function Play() {
-  const { game } = useLocalSearchParams<{ game: string }>()
+  const { game, daily } = useLocalSearchParams<{ game: string; daily?: string }>()
   usePortraitOnPhones(games.some((g) => g.id === game && !!g.seatTwo))
   return (
     <>
       <GamePageTitle />
-      <PlayRoute />
+      {/* A Daily Deal's seconds are the server's, counting from the tap that started it, so How to Play never opens over one */}
+      <PlayRoute guide={!daily} />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
 
 import { gameStatsSections, RecordsTab, SolitaireAchievementList, SolitaireStatsSections, statsReset } from '@/components/SolitaireStats'
 
@@ -15,6 +15,7 @@ let mockStats: unknown = null
 let mockRecentWins: unknown = {}
 let mockTopWins: unknown = {}
 let mockProfilesList: unknown[] = []
+let mockAchievements = 1
 const mockResetAll = jest.fn()
 const mockPlayerData = { resetPlayer: jest.fn() }
 
@@ -34,8 +35,8 @@ jest.mock('@/components/daily/DailyCalendar', () => {
 })
 jest.mock('@tastic/achievements', () => ({
   ...jest.requireActual('@tastic/achievements'),
-  // One stand-in row, so the list has something to show.
-  getAchievementCatalogRows: () => [{ id: 'sample', icon: 'trophy', title: 'Sample', description: 'A sample.', tierColor: '#ffd700' }]
+  // Stand-in rows, so the list has something to show.
+  getAchievementCatalogRows: () => Array.from({ length: mockAchievements }, (_, i) => ({ id: `sample-${i}`, icon: 'trophy', title: 'Sample', description: 'A sample.', tierColor: '#ffd700' }))
 }))
 jest.mock('@/components/theme', () => {
   const actual = jest.requireActual('@/components/theme')
@@ -197,6 +198,15 @@ describe('the Records tab', () => {
     expect(records()).toEqual(['#1, score 300, time 3:20, Guest', '#2, score 400, time 5:00, Kid'])
   })
 
+  // Every rule set's at once was a long wait on a budget phone (the shell's Staged, tested in the package)
+  it('draws the first rule set with the screen and the others once it is up', async () => {
+    const won = boards({ moves: 100, seconds: 200, at: null })
+    mockTopWins = { guest: { klondike: won, golf: won, spider: won } }
+    await render(<RecordsTab profileId={null} gameId={null} gameIds={null} />)
+    expect(sectionLabels()).toHaveLength(1)
+    await waitFor(() => expect(sectionLabels()).toHaveLength(3))
+  })
+
   it('shares a place between equal wins', async () => {
     mockTopWins = { guest: { klondike: boards({ moves: 100, seconds: 200, at: null }, { moves: 120, seconds: 180, at: null }, { moves: 100, seconds: 250, at: null }) } }
     mockStats = statsWith([{ player: null, n: 3 }])
@@ -243,6 +253,14 @@ describe('the achievements across every game', () => {
   it('lists the catalog for the player picked', async () => {
     await render(<SolitaireAchievementList profileId={null} />)
     expect(screen.queryAllByTestId('achievement-row')).toHaveLength(1)
+  })
+
+  it('draws the rows past the first screen once it is up', async () => {
+    mockAchievements = 20
+    await render(<SolitaireAchievementList profileId={null} />)
+    expect(screen.queryAllByTestId('achievement-row')).toHaveLength(8)
+    await waitFor(() => expect(screen.queryAllByTestId('achievement-row')).toHaveLength(20))
+    mockAchievements = 1
   })
 })
 

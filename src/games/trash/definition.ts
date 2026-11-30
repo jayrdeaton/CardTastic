@@ -41,6 +41,8 @@ export const trash: GameDefinition = {
       const { trashCards, trashWild } = (state as unknown as RootState).settings
       return { cards: trashCards, wild: trashWild }
     },
-    getSteps: (input) => getTrashGuideSteps(input as TrashGuideInput)
+    getSteps: (input) => getTrashGuideSteps(input as TrashGuideInput),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

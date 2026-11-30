@@ -9,6 +9,9 @@ import { GameChrome } from '@/components/GameChrome'
 
 const mockSettingsDialog = jest.fn((_props: { visible: boolean; onShowHowToPlay?: () => void }) => null)
 
+// The pack's How to Play cards, over the first solitaire game started (the shell's StartGuide): up, or not
+let mockCovering = false
+jest.mock('@tastic/shell', () => ({ ...jest.requireActual('@tastic/shell'), useGuideCovering: () => mockCovering }))
 jest.mock('@/components/SettingsDialog', () => ({ SettingsDialog: (props: { visible: boolean; onShowHowToPlay?: () => void }) => mockSettingsDialog(props) }))
 jest.mock('@/hooks/useSettings', () => ({ useSettings: () => ({ settings: { ...jest.requireActual('@/redux/settingsSlice').DEFAULT_SETTINGS }, setSettings: jest.fn() }) }))
 const mockRulesDialog = jest.fn((_props: { visible: boolean; onDismiss: () => void }) => null)
@@ -49,6 +52,24 @@ describe('GameChrome: the clock is held while a dialog is open', () => {
     await act(async () => fireEvent.press(screen.getByLabelText('Klondike rules')))
     expect(pauseClock).toHaveBeenLastCalledWith('dialog', true)
     await act(async () => mockRulesDialog.mock.calls.at(-1)![0].onDismiss())
+    expect(pauseClock).toHaveBeenLastCalledWith('dialog', false)
+  })
+
+  it("pauses the clock while the pack's How to Play cards are over the board, from its first frame", async () => {
+    mockCovering = true
+    const pauseClock = jest.fn()
+    const chrome = () => (
+      <PaperProvider>
+        <GameChrome title='Klondike' onNewGame={jest.fn()} onUndo={jest.fn()} undoDisabled onHint={jest.fn()} autoHintKey={null} hintShowing={false} won={false} winRevealed={false} hasProgress={false} getElapsedSeconds={() => 0} pauseClock={pauseClock} variant='klondike' clockRunning={false} movesCount={0} rules={[]}>
+          {null}
+        </GameChrome>
+      </PaperProvider>
+    )
+    const { rerender } = await render(chrome())
+    expect(pauseClock.mock.calls).toEqual([['dialog', true]])
+
+    mockCovering = false
+    await rerender(chrome())
     expect(pauseClock).toHaveBeenLastCalledWith('dialog', false)
   })
 })

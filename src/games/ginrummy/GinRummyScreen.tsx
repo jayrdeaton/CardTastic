@@ -8,7 +8,7 @@
 import { useKeepAwake } from '@rific/core'
 import { type AnyCard, CardSizeProvider, type Suit } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
-import { useActiveRound } from '@tastic/shell'
+import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -73,8 +73,10 @@ export function GinRummyScreen() {
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const quit = useQuitMatch()
-  // Settings or Quit Match? is up: the table holds.
-  const dialogOpen = settingsOpen || quit.asking
+  // The first match's How to Play cards are up, or about to be.
+  const guideCovering = useGuideCovering()
+  // Settings, Quit Match? or the cards are up: the table holds.
+  const dialogOpen = settingsOpen || quit.asking || guideCovering
   const appActive = useAppActive()
 
   const changed = useCallback(
@@ -223,7 +225,7 @@ export function GinRummyScreen() {
           onSettings={() => setSettingsOpen(true)}
         >
           {actions.length > 0 ? <ActionRow game='ginrummy' actions={actions} y={layout.actionY} /> : null}
-          {covered ? <PassCover seat={seats[moving!]} message={passMessage(state, moving!, seats)} onReady={() => setHolder(moving!)} testID='ginrummy-pass' /> : null}
+          {covered && !guideCovering ? <PassCover seat={seats[moving!]} message={passMessage(state, moving!, seats)} onReady={() => setHolder(moving!)} testID='ginrummy-pass' /> : null}
           {resultShown && state.phase === 'handOver' ? <TableOverlay humans={VS_CPU_HUMANS} content={() => handContent(state, you, seats)} actionLabel='Next Hand' onAction={match.nextHand} testID='ginrummy-hand' /> : null}
           {resultShown && state.phase === 'matchOver' ? <TableOverlay humans={VS_CPU_HUMANS} content={() => matchContent(state, you, seats)} actionLabel='Rematch' onAction={() => match.rematch(ginRules(nextRound()))} testID='ginrummy-result' /> : null}
           {resultShown && state.phase === 'matchOver' && (twoPlayer || state.winner === 1) ? <PipFireworks /> : null}

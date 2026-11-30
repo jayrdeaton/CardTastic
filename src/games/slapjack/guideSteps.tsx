@@ -8,7 +8,7 @@ export interface SlapjackGuideInput {
   penalty?: SlapPenalty
 }
 
-// Slapjack's own How to Play, shown on its tile's first tap: how to play a card, when to slap, and what a wrong slap
+// Slapjack's own How to Play, shown over the table at its first match: how to play a card, when to slap, and what a wrong slap
 // costs. The Rules sheet has the rest (slapping back in). The guide copy rules (constants/guideSteps.tsx): Title Case
 // titles, bodies in two lines, never "tap" to a desktop player.
 export function getSlapjackGuideSteps({ touch }: { touch: boolean }, { penalty = 'burn' }: SlapjackGuideInput = {}): GuideStep[] {

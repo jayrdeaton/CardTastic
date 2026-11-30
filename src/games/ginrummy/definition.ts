@@ -43,6 +43,8 @@ export const ginrummy: GameDefinition = {
       const { ginTarget, ginKnock, ginBonus } = (state as unknown as RootState).settings
       return { target: ginTarget, knock: ginKnock, bonus: ginBonus }
     },
-    getSteps: (input, context) => getGinGuideSteps(input as GinGuideInput, context)
+    getSteps: (input, context) => getGinGuideSteps(input as GinGuideInput, context),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

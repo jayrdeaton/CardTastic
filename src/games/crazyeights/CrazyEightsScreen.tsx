@@ -13,7 +13,7 @@ import { useKeepAwake } from '@rific/core'
 import { Pressable } from '@rific/feedback-press'
 import { type Card, cardColor, CardSizeProvider, rankLabel, type Suit, SUIT_SYMBOLS } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
-import { useActiveRound } from '@tastic/shell'
+import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -84,8 +84,10 @@ export function CrazyEightsScreen() {
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const quit = useQuitMatch()
-  // Settings or Quit Match? is up: the table holds.
-  const dialogOpen = settingsOpen || quit.asking
+  // The first match's How to Play cards are up, or about to be.
+  const guideCovering = useGuideCovering()
+  // Settings, Quit Match? or the cards are up: the table holds.
+  const dialogOpen = settingsOpen || quit.asking || guideCovering
   const appActive = useAppActive()
   // Who has the phone: they've tapped Ready on the pass cover (seat 1 starts with it).
   const [holder, setHolder] = useState(0)
@@ -199,7 +201,7 @@ export function CrazyEightsScreen() {
               }}
             />
           ) : null}
-          {covered ? <PassCover seat={players[moving!].seat} message={passMessage(state, moving!, players)} onReady={() => setHolder(moving!)} testID='crazyeights-pass' /> : null}
+          {covered && !guideCovering ? <PassCover seat={players[moving!].seat} message={passMessage(state, moving!, players)} onReady={() => setHolder(moving!)} testID='crazyeights-pass' /> : null}
           {resultShown && over ? <TableOverlay humans={VS_CPU_HUMANS} content={() => resultContent(state, players, passAndPlay)} actionLabel='Rematch' onAction={() => match.rematch(eightsRules(nextRound()))} testID='crazyeights-result' /> : null}
           {resultShown && over && celebrate ? <PipFireworks /> : null}
         </TableView>

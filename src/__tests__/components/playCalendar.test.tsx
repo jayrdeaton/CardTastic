@@ -1,8 +1,9 @@
 import { getBlendedColor, useAutoPaperTheme } from '@rific/auto-paper'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Animated, StyleSheet, type ViewStyle } from 'react-native'
 import { Provider as PaperProvider } from 'react-native-paper'
 
-import { dayLabel, describeDay, EMPTY_DAY_FELT, formatDay, hourData, hourDays, hourLabel, hourName, HOURS_PER_COLUMN, hoursKeptFrom, hourWindow, PlayCalendar } from '@/components/PlayCalendar'
+import { dayLabel, describeDay, EMPTY_DAY_FELT, formatDay, hourData, hourDays, hourLabel, hourName, HOURS_PER_COLUMN, hoursKeptFrom, hourWindow, PlayCalendar, TODAY_PULSES } from '@/components/PlayCalendar'
 import type { DayRecord } from '@/stores/statsTypes'
 
 const FELT = '#1e6b4a'
@@ -15,17 +16,23 @@ jest.mock('@/components/theme', () => ({ ...jest.requireActual('@/components/the
 const day = (played: number, won: number): DayRecord => ({ played, won, seconds: 0, games: {} })
 
 type Json = { props?: Record<string, unknown>; children?: (Json | string)[] | null } | string
-/** Every `fill` drawn, in tree order (host elements only). */
-function fills(node: Json | Json[] | null): unknown[] {
+/** Every background drawn, in tree order (host elements only): a day's square is a plain View. */
+function backgrounds(node: Json | Json[] | null): unknown[] {
   if (!node || typeof node === 'string') return []
-  if (Array.isArray(node)) return node.flatMap(fills)
-  return [...(node.props?.fill !== undefined ? [node.props.fill] : []), ...(node.children ?? []).flatMap((child) => fills(child as Json))]
+  if (Array.isArray(node)) return node.flatMap(backgrounds)
+  const { backgroundColor } = (StyleSheet.flatten(node.props?.style as ViewStyle) ?? {}) as ViewStyle
+  return [...(backgroundColor !== undefined ? [backgroundColor] : []), ...(node.children ?? []).flatMap((child) => backgrounds(child as Json))]
 }
 /** Every `stroke` drawn, in tree order (host elements only). */
 function strokes(node: Json | Json[] | null): unknown[] {
   if (!node || typeof node === 'string') return []
   if (Array.isArray(node)) return node.flatMap(strokes)
   return [...(node.props?.stroke !== undefined ? [node.props.stroke] : []), ...(node.children ?? []).flatMap((child) => strokes(child as Json))]
+}
+
+// The weeks in view are drawn once the runtime is idle, and the rest of the year a few at a time once those are on screen.
+const drawYear = async () => {
+  for (let i = 0; i < 12; i++) await act(() => jest.advanceTimersByTime(100))
 }
 
 beforeEach(() => {
@@ -41,8 +48,7 @@ describe('PlayCalendar', () => {
         <PlayCalendar days={{ '2026-10-22': day(3, 2), '2026-10-20': day(1, 0) }} />
       </PaperProvider>
     )
-    // The grid draws once the runtime is idle.
-    await act(() => jest.advanceTimersByTime(100))
+    await drawYear()
     expect(screen.getByText('Today · 3 deals, 2 won')).toBeTruthy()
 
     await act(() => fireEvent.press(screen.getByLabelText('2026-10-20: 1 event')))
@@ -82,11 +88,22 @@ describe('PlayCalendar', () => {
         <PlayCalendar days={{ '2026-10-22': day(2, 1) }} />
       </PaperProvider>
     )
-    await act(() => jest.advanceTimersByTime(100))
+    await drawYear()
     const emptyFill = getBlendedColor(FELT, surface, EMPTY_DAY_FELT)
-    // react-native-svg hands a fill to its native view as an ARGB number.
-    const emptyArgb = 0xff000000 + parseInt(emptyFill.slice(1), 16)
-    expect(fills(screen.toJSON()).filter((fill) => (fill as { payload?: number } | null)?.payload === emptyArgb).length).toBeGreaterThan(300)
+    expect(backgrounds(screen.toJSON() as Json).filter((color) => color === emptyFill).length).toBeGreaterThan(300)
+  })
+
+  // A pulse that never ends has Android redraw the whole page every frame for as long as it's open
+  it('pulses today a few times, then lets it rest', async () => {
+    const loop = jest.spyOn(Animated, 'loop')
+    await render(
+      <PaperProvider>
+        <PlayCalendar days={{ '2026-10-22': day(3, 2) }} />
+      </PaperProvider>
+    )
+    await act(() => jest.advanceTimersByTime(100))
+    expect(loop.mock.calls.map(([, config]) => config)).toEqual([{ iterations: TODAY_PULSES }])
+    loop.mockRestore()
   })
 
   it('outlines only a picked day, never today', async () => {

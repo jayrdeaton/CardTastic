@@ -44,6 +44,8 @@ export const fourcrowns: GameDefinition = {
       const { crownsDeck, crownsLastTurns } = (state as unknown as RootState).settings
       return { jokers: crownsDeck !== 'plain', lastTurns: crownsLastTurns }
     },
-    getSteps: (input, context) => getCrownsGuideSteps(context, input as CrownsGuideInput)
+    getSteps: (input, context) => getCrownsGuideSteps(context, input as CrownsGuideInput),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

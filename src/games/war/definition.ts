@@ -38,6 +38,8 @@ export const war: GameDefinition = {
     selectVersionSeen: warGuide.selectVersionSeen,
     markSeen: warGuide.actions.markSeen,
     selectInput: (state): WarGuideInput => ({ down: (state as unknown as RootState).settings.warDown }),
-    getSteps: (input, context) => getWarGuideSteps(context, input as WarGuideInput)
+    getSteps: (input, context) => getWarGuideSteps(context, input as WarGuideInput),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

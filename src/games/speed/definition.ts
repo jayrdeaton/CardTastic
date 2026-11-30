@@ -43,6 +43,8 @@ export const speed: GameDefinition = {
       const { speedWrap, speedRefill } = (state as unknown as RootState).settings
       return { wrap: speedWrap, refill: speedRefill }
     },
-    getSteps: (input, context) => getSpeedGuideSteps(context, input as SpeedGuideInput)
+    getSteps: (input, context) => getSpeedGuideSteps(context, input as SpeedGuideInput),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

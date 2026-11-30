@@ -68,6 +68,8 @@ describe('the pack', () => {
     expect(game.seatTwo).toEqual(['cpu', 'person'])
     expect(game.useLoadout).toBeDefined()
     expect(game.guide?.version).toBeGreaterThan(0)
+    // Over the table, not on the tile's first tap
+    expect(game.guide?.atStart).toBe(true)
     expect(Object.keys(game.reducers)).toEqual([guideKey])
     expect(game.resumable).toBe(false)
     expect(game.keepStatusBar).toBe(false)

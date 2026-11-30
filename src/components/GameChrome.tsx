@@ -2,6 +2,7 @@ import { useKeepAwake } from '@rific/core'
 import { Pressable, withFeedback } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
 import { ConfirmDialog, CornerActionButtons } from '@tastic/hud/chrome'
+import { useGuideCovering } from '@tastic/shell'
 import { useRouter } from 'expo-router'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable as RNPressable, PressableProps, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -358,13 +359,15 @@ export function GameChrome({ title, subtitle, onNewGame, onUndo: undoMove, onUnd
   // could let a release build lock mid-match. The setting and the expo-keep-awake module are
   // @rific/core's, from _layout.tsx's KeepAwakeBridge.
   useKeepAwake('game')
-  const dialogOpen = settingsOpen || rulesOpen
+  // The pack's How to Play cards, over the first solitaire game started.
+  const guideCovering = useGuideCovering()
+  const dialogOpen = settingsOpen || rulesOpen || guideCovering
   useEffect(() => {
     pauseClock('dialog', dialogOpen)
   }, [pauseClock, dialogOpen])
   // A Daily Deal (stores/dailyScope.ts) is the player's own play on a deal everyone shares: no Hint, Auto Hint or New Game
   const [daily] = useState(() => activeDailyScope() !== null)
-  useAutoHint({ seconds: settings.autoHintSeconds, boardKey: autoHintKey, paused: daily || !!hintDisabled || settingsOpen || rulesOpen || confirmNewGameVisible, hintShowing, onHint })
+  useAutoHint({ seconds: settings.autoHintSeconds, boardKey: autoHintKey, paused: daily || !!hintDisabled || dialogOpen || confirmNewGameVisible, hintShowing, onHint })
 
   // The footer and the moves/timer/score row outlast the winning move's commit: they stay as they were, taking no
   // presses, while the winning card flies in and the finished board reads for a beat, then fade out under the win dialog

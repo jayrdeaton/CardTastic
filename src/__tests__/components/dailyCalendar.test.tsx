@@ -5,6 +5,7 @@ import { Provider as PaperProvider } from 'react-native-paper'
 import { Provider } from 'react-redux'
 
 import { dailyWinsByDay, describeDailies } from '@/components/daily/DailyCalendar'
+import { TODAY_PULSES } from '@/components/PlayCalendar'
 import dailyHistory, { dailyHistoryActions } from '@/redux/dailyHistorySlice'
 import daily, { dailyActions } from '@/redux/dailySlice'
 
@@ -86,6 +87,8 @@ describe('DailyCalendar', () => {
     expect(screen.getByText('DAILY DEALS')).toBeTruthy()
     expect(screen.getByTestId('daily-calendar-line')).toHaveTextContent('Today · 2 Dailies won')
     expect(mockCalendar.mock.lastCall![0].data).toEqual([{ date: TODAY, value: 2 }])
+    // A few pulses, as the Stats tab's: one that never ends has Android redraw the whole page for as long as it's open
+    expect(mockCalendar.mock.lastCall![0].todayPulses).toBe(TODAY_PULSES)
   })
 
   it('adds every profile up under Everyone, and narrows to the games picked', async () => {

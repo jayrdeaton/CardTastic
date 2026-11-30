@@ -39,6 +39,8 @@ export const sixcardgolf: GameDefinition = {
     selectVersionSeen: sixCardGolfGuide.selectVersionSeen,
     markSeen: sixCardGolfGuide.actions.markSeen,
     selectInput: () => ({}),
-    getSteps: () => getSixCardGolfGuideSteps()
+    getSteps: () => getSixCardGolfGuideSteps(),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

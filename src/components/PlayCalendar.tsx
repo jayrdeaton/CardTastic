@@ -176,6 +176,9 @@ const UNITS: { value: CalendarUnit; label: string; hint: string }[] = [
 // A finger's worth round the two words, as Lumber's
 const UNIT_HIT_SLOP = { bottom: 10, left: 6, right: 6, top: 10 }
 
+/** How many times today pulses as a calendar opens, before it rests: on Android a view that animates has the whole page redrawn every frame, so a pulse that never ended kept a budget phone's processor busy for as long as the page was open. */
+export const TODAY_PULSES = 3
+
 // The calendar's tooltip is the well's title line instead (see PlayCalendar), so the package draws none
 const noTooltip = () => null
 
@@ -202,7 +205,7 @@ export function useCalendarLook() {
  * hour under way. A tapped day or hour is outlined and shows its deals and wins on the well's title line, right of the
  * label (Jay, 2026-10-22: the package's popover ignored the theme and Blur, poked out above the well and would have covered
  * days near the one tapped); with none tapped, the line shows today, or this hour. Nothing else is outlined: today used to
- * be, but an outline is for what's picked (Jay, 2026-11-08), and today still pulses.
+ * be, but an outline is for what's picked (Jay, 2026-11-08), and today pulses a few times as the calendar opens.
  * Fed by the stats' day log (statsTypes.ts' `days`, kept from 2026-10-22, its hours from 2026-11-08, so older play doesn't
  * show). Drawn on the Stats screen's Calendar well, so it takes the well's surface colors (hud's wellSurface). Its load
  * ripple and today's pulse are left out under Reduce Motion (reducedMotion.tsx).
@@ -250,7 +253,7 @@ export function PlayCalendar({ days }: { days: Record<string, DayRecord> }) {
       <Text variant='labelMedium' numberOfLines={1} accessibilityLiveRegion='polite' style={[styles.dayLine, { color: colors.onSurfaceVariant }]}>
         {line}
       </Text>
-      {unit === 'days' ? <Heatmap.Calendar data={data} color={colors.primary} colorScheme={dark ? 'dark' : 'light'} colorScale={colorScale} theme={theme} animated={!isMotionReduced()} selectedDate={selectedDay} onSelectionChange={selectDay} renderTooltip={noTooltip} tooltipLabel='deal' tooltipEmptyLabel='No deals' /> : width > 0 ? <HourCalendar days={days} width={width} colorScale={colorScale} dark={dark} selectedDay={selectedDay} selectedHour={selectedHour} onSelectDay={selectDay} onSelectHour={selectHour} /> : <View style={styles.hours} />}
+      {unit === 'days' ? <Heatmap.Calendar data={data} color={colors.primary} colorScheme={dark ? 'dark' : 'light'} colorScale={colorScale} theme={theme} animated={!isMotionReduced()} todayPulses={TODAY_PULSES} selectedDate={selectedDay} onSelectionChange={selectDay} renderTooltip={noTooltip} tooltipLabel='deal' tooltipEmptyLabel='No deals' /> : width > 0 ? <HourCalendar days={days} width={width} colorScale={colorScale} dark={dark} selectedDay={selectedDay} selectedHour={selectedHour} onSelectDay={selectDay} onSelectHour={selectHour} /> : <View style={styles.hours} />}
       {/* Days or Hours, as two quiet words under the calendar, the one showing in the accent (Jay, 2026-11-20: Lumber's look, since it's
       rarely switched; it was a segmented switch) */}
       <View style={styles.units}>

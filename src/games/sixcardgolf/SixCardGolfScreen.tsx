@@ -6,7 +6,7 @@
 import { useKeepAwake } from '@rific/core'
 import { CardSizeProvider } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
-import { useActiveRound } from '@tastic/shell'
+import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -69,8 +69,10 @@ export function SixCardGolfScreen() {
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const quit = useQuitMatch()
-  // Settings or Quit Match? is up: the table holds.
-  const dialogOpen = settingsOpen || quit.asking
+  // The first match's How to Play cards are up, or about to be.
+  const guideCovering = useGuideCovering()
+  // Settings, Quit Match? or the cards are up: the table holds.
+  const dialogOpen = settingsOpen || quit.asking || guideCovering
   const appActive = useAppActive()
 
   const changed = useCallback(

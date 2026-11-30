@@ -1,7 +1,7 @@
 import { getBlendedColor } from '@rific/auto-paper'
 import { getAchievementCatalogRows } from '@tastic/achievements'
 import { AchievementRow, LOCKED_BADGE_COLOR, StatRow, StatSection, useWellColors } from '@tastic/hud/chrome'
-import type { PackStatsReset, PackStatsSectionsProps } from '@tastic/shell'
+import { type PackStatsReset, type PackStatsSectionsProps, Staged } from '@tastic/shell'
 import { type ComponentType, useState } from 'react'
 import { StyleSheet } from 'react-native'
 import { SegmentedButtons, Text, useTheme } from 'react-native-paper'
@@ -210,6 +210,10 @@ function NoRecords() {
   )
 }
 
+// The achievements drawn with the screen, past a phone's bottom edge, and at each idle moment after it (the shell's Staged)
+const FIRST_ACHIEVEMENTS = 8
+const ACHIEVEMENTS_A_STEP = 3
+
 /** The Achievements tab (the pack's `AchievementList`): milestones across every game, so the game picker goes there.
  * The wells are hud's own (the theme's surface, the same as every raised card). The check mark and progress bar are the
  * tier color mixed half with black in light mode, as hud's AchievementCatalogSection does: raw gold and silver barely
@@ -219,11 +223,11 @@ export function SolitaireAchievementList({ profileId }: { profileId: string | nu
   const { stats, unlockedAchievements } = useGameStats()
   const tierAccent = (tierColor: string) => (dark ? tierColor : getBlendedColor('#000000', tierColor, 0.5))
   return (
-    <>
+    <Staged first={FIRST_ACHIEVEMENTS} step={ACHIEVEMENTS_A_STEP}>
       {getAchievementCatalogRows(ACHIEVEMENT_CATALOG, stats, statsViewFor(stats, profileId), unlockedAchievements, profileId).map((row) => (
         <AchievementRow key={row.id} icon={row.icon} title={row.title} description={row.description} badgeColor={row.unlockedAt !== undefined ? row.tierColor : LOCKED_BADGE_COLOR} checkColor={tierAccent(row.tierColor)} unlockedLabel={row.unlockedLabel} progress={row.progress} deviceMarker={row.deviceMarker} />
       ))}
-    </>
+    </Staged>
   )
 }
 

@@ -4,7 +4,7 @@ import { MiniGrid, MoveArt } from '@/games/table/guideArt'
 
 import { type CrownsLastTurns } from './engine/types'
 
-// Four Crowns' own How to Play, shown on its tile's first tap: what a meld is, the wild that changes every round, how a
+// Four Crowns' own How to Play, shown over the table at its first match: what a meld is, the wild that changes every round, how a
 // turn goes, going out, what scores against you, and how people share the phone. The guide copy rules
 // (constants/guideSteps.tsx): Title Case titles, bodies in two lines, no questions or dashes, never "tap" to a desktop
 // player.

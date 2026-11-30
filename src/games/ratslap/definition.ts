@@ -20,7 +20,7 @@ export const RATSLAP_TITLE = MATCH_GAME_TITLES.ratslap
  * on the shell's setup screen (useRatSlapLoadout). Two people sit face to face at the phone's short edges, in a phone's or
  * tablet's browser too; at a computer it's only against the CPU (realTimeSeatTwo).
  * A match isn't saved, so a cold launch never comes back to one, and it hides the status bar (the table lies flat; nothing
- * reads it). Its own How to Play shows on the tile's first tap (guideSteps.tsx). */
+ * reads it). Its own How to Play opens over the table the first time a match starts (guideSteps.tsx). */
 export const ratslap: GameDefinition = {
   id: 'ratslap',
   title: RATSLAP_TITLE,
@@ -46,6 +46,8 @@ export const ratslap: GameDefinition = {
       const { settings } = state as unknown as RootState
       return { doubles: settings.ratslapDoubles, sandwiches: settings.ratslapSandwiches, jokers: settings.ratslapJokers }
     },
-    getSteps: (input, context) => getRatSlapGuideSteps(input as RatSlapGuideInput, context)
+    getSteps: (input, context) => getRatSlapGuideSteps(input as RatSlapGuideInput, context),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

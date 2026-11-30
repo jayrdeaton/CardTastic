@@ -1,6 +1,7 @@
 import { localDateString } from '@tastic/achievements'
 import { StatSection, useWellColors } from '@tastic/hud/chrome'
 import type { Profile } from '@tastic/profile'
+import { Staged } from '@tastic/shell'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
@@ -79,8 +80,10 @@ export function RecordsList({ board, topWins, stats, profiles, profileId, game }
       </StatSection>
     )
 
+  // A well with the screen, and one at each idle moment after it: ten wins apiece, they're hundreds of cells past a phone's
+  // bottom edge. Another game or player is another list.
   return (
-    <>
+    <Staged key={`${game} ${profileId}`}>
       {shown.map(({ info, entries, ranked }) => (
         <StatSection key={info.id} label={variantLabel(info)}>
           <RecordRow header board={board} ranked={ranked} named={named} />
@@ -102,7 +105,7 @@ export function RecordsList({ board, topWins, stats, profiles, profileId, game }
           {!ranked && <Footnote />}
         </StatSection>
       ))}
-    </>
+    </Staged>
   )
 }
 

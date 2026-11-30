@@ -6,7 +6,7 @@
 
 import { useKeepAwake } from '@rific/core'
 import { type Card, CardSizeProvider } from '@tastic/cards'
-import { useActiveRound } from '@tastic/shell'
+import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -69,8 +69,10 @@ export function WarScreen() {
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const quit = useQuitMatch()
-  // Settings or Quit Match? is up: the table holds.
-  const dialogOpen = settingsOpen || quit.asking
+  // The first match's How to Play cards are up, or about to be.
+  const guideCovering = useGuideCovering()
+  // Settings, Quit Match? or the cards are up: the table holds.
+  const dialogOpen = settingsOpen || quit.asking || guideCovering
   const appActive = useAppActive()
   const [departures, setDepartures] = useState<Departure[]>([])
   const seq = useRef(0)

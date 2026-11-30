@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native'
 import { Text, useTheme } from 'react-native-paper'
 import { useSelector } from 'react-redux'
 
-import { dayLabel, useCalendarLook } from '@/components/PlayCalendar'
+import { dayLabel, TODAY_PULSES, useCalendarLook } from '@/components/PlayCalendar'
 import { isMotionReduced } from '@/components/reducedMotionFlag'
 import type { RootState } from '@/redux/store'
 import { commaString } from '@/utils/commaString'
@@ -68,7 +68,7 @@ export function DailyCalendar({ profileId, gameIds }: { profileId: string | null
         <Text variant='labelMedium' numberOfLines={1} accessibilityLiveRegion='polite' style={[styles.dayLine, { color: colors.onSurfaceVariant }]} testID='daily-calendar-line'>
           {line}
         </Text>
-        <Heatmap.Calendar data={data} color={colors.primary} colorScheme={dark ? 'dark' : 'light'} colorScale={colorScale} theme={theme} animated={!isMotionReduced()} selectedDate={selectedDay} onSelectionChange={setSelectedDay} renderTooltip={noTooltip} tooltipLabel='Daily' tooltipEmptyLabel='No Dailies' />
+        <Heatmap.Calendar data={data} color={colors.primary} colorScheme={dark ? 'dark' : 'light'} colorScale={colorScale} theme={theme} animated={!isMotionReduced()} todayPulses={TODAY_PULSES} selectedDate={selectedDay} onSelectionChange={setSelectedDay} renderTooltip={noTooltip} tooltipLabel='Daily' tooltipEmptyLabel='No Dailies' />
       </View>
     </StatSection>
   )

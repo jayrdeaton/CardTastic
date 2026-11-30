@@ -10,7 +10,7 @@ export interface SpeedGuideInput {
   refill?: SpeedRefill
 }
 
-// Speed's own How to Play, shown on its tile's first tap: what goes on a center pile (and whether ranks wrap), that there
+// Speed's own How to Play, shown over the table at its first match: what goes on a center pile (and whether ranks wrap), that there
 // are no turns, drawing by hand when that's the rule, and what happens when nobody can play. The guide copy rules (constants/guideSteps.tsx): Title Case titles, bodies in two lines,
 // no questions or dashes, never "tap" to a desktop player.
 export function getSpeedGuideSteps({ touch }: { touch: boolean }, { wrap = true, refill = 'auto' }: SpeedGuideInput = {}): GuideStep[] {

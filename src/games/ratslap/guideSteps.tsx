@@ -13,7 +13,7 @@ export interface RatSlapGuideInput {
   jokers: boolean
 }
 
-// RatSlap's own How to Play, shown on its tile's first tap (the shell's GuideHost), after the pack's three cards have
+// RatSlap's own How to Play, shown over the table at its first match (the shell's StartGuide), whether or not the pack's three cards have
 // taught the solitaire games. Only what a first match needs: how to play a card, what a face card does, how to slap, and
 // the jokers when they're in. The Rules sheet has the rest (a wrong slap's burn, slapping back in). The guide copy rules
 // (constants/guideSteps.tsx): Title Case titles, bodies in two lines, never "tap" to a desktop player.

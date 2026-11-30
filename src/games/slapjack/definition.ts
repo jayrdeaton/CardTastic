@@ -44,6 +44,8 @@ export const slapjack: GameDefinition = {
     selectVersionSeen: slapjackGuide.selectVersionSeen,
     markSeen: slapjackGuide.actions.markSeen,
     selectInput: (state): SlapjackGuideInput => ({ penalty: (state as unknown as RootState).settings.slapjackPenalty }),
-    getSteps: (input, context) => getSlapjackGuideSteps(context, input as SlapjackGuideInput)
+    getSteps: (input, context) => getSlapjackGuideSteps(context, input as SlapjackGuideInput),
+    // Over the table, the first time a match starts (useGuideCovering holds it)
+    atStart: true
   }
 }

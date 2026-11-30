@@ -10,7 +10,7 @@ export interface TrashGuideInput {
   wild?: TrashWild
 }
 
-// Trash's own How to Play, shown on its tile's first tap: what the spots want, how a turn runs on, the wild card, and
+// Trash's own How to Play, shown over the table at its first match: what the spots want, how a turn runs on, the wild card, and
 // how the match is won. The guide copy rules (constants/guideSteps.tsx): Title Case titles, bodies in two lines, no
 // questions or dashes.
 export function getTrashGuideSteps({ cards, wild = 'jacks' }: TrashGuideInput): GuideStep[] {
