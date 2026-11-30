@@ -52,7 +52,7 @@
     "@tastic/edge-guard": "^0.2.1",
     "@tastic/hud": "^0.40.0",
     "@tastic/profile": "^0.29.0",
-    "@tastic/shell": "^0.21.0",
+    "@tastic/shell": "^0.21.1",
     "@tastic/split-screen": "^0.6.0",
     "dejavu-fonts-ttf": "^2.37.3",
     "expo": "~58.1.0",

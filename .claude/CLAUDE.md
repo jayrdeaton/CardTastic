@@ -1192,6 +1192,12 @@ every React commit (the profiling renderer), simpleperf and atrace.
 5. **`ProfileThemeSync` set the theme on mount even when it already was the player's,** a render of the whole tree. It checks
    first now (`packRoot.test.tsx`).
 
+6. **A launch that reopens a saved game showed Home first in shell 0.21.0,** for about half a second before Klondike's board,
+   found by checking it after the release and fixed in 0.21.1: the splash holds until the play screen is mounted, and Home
+   draws its menu only once that screen has come in. On the Stylo, three of three launches went from the splash straight to
+   the painted board at 4.6 to 4.9 s; 0.18 showed the felt for about 2 s and then the board with blank cards (one run).
+   Back goes to the setup screen, then Home.
+
 **What's left of a launch,** not looked into: about 1.3 s of process start and bundle load before React runs; the modules
 (React Native's UIManager and BridgelessUIManager about 0.5 s, the rest about 0.5 s); Home's first mount and draw (about 0.1 s
 of it the previews' SVGs); and about 0.3 s of Hermes on the main thread as Home mounts, likely worklets compiling. Home's hero
@@ -1201,11 +1207,11 @@ wave still redraws the window forever (finding 4 of 2026-11-25).
 harness's stall timer also counts time JS was idle while the main thread was busy. Tell them apart with atrace's sched events
 (`adb shell atrace -t 9 -b 48000 -a <id> sched dalvik view gfx`): a JS thread asleep and woken by the main thread is idle.
 
-The same change brought every dependency current (Expo 58.1.0, `@tastic/shell` 0.21, `@tastic/hud` 0.40, `@tastic/profile`
+The same change brought every dependency current (Expo 58.1.0, `@tastic/shell` 0.21.1, `@tastic/hud` 0.40, `@tastic/profile`
 0.29, `@rific/toaster` 0.14): the Play build on the Stylo is fingerprint `d4b862dc`, so a new native build was due anyway.
-Fingerprints after: iOS `f86c23a2`, Android `5ef98d84`. The shell's changes were measured yalc-linked before 0.21.0 was released, and the phone's numbers
+Fingerprints after: iOS `560df10d`, Android `95977208` (`f86c23a2` and `5ef98d84` until 2026-11-30, when the ignore rules kept out of the root `.gitignore`, which the fingerprint reads, moved into it ahead of the build: `store/.gitignore`'s, and `scripts/.card-backs-*/`). The shell's changes were measured yalc-linked before 0.21.0 was released, and the phone's numbers
 are from the 2026-11-25 APK's native side (Expo 58.0). Seen on the phone: both tabs, taps on rows and rules buttons landing on
 the right game with the hidden pane stacked over them, the two-player heroes. Seen on the web at 1280x720: the wide grid and
-its tabs. Not checked: an iPhone, a phone held sideways, VoiceOver or TalkBack, a launch that resumes a game, a native build of
-the new dependencies. Recordings and scripts:
+its tabs. Not checked: an iPhone, a phone held sideways, VoiceOver or TalkBack, a native build of the new
+dependencies. Recordings and scripts:
 `~/Library/Application Support/Claude/side-session-notes/cardtastic-home-2026-11-29/`.
