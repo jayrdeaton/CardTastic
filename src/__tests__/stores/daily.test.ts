@@ -210,6 +210,13 @@ describe('the public boards', () => {
     expect(calls.at(-1)?.body).toEqual({ tag: 'K', color: '#3b82f6' })
   })
 
+  it("says to pick a profile when Guest opens a board's address, instead of throwing as it renders", async () => {
+    mockSelection[1] = null
+    const board = fetchDailyBoard('klondike', today)
+    await expect(board).rejects.toThrow("Pick a profile to see today's board")
+    expect(calls).toHaveLength(0)
+  })
+
   it('reads a board as the profile', async () => {
     await startDailyDeal('klondike')
     reply = () => ({ body: { entries: [], finished: 0, you: { started: true } } })

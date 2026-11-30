@@ -157,7 +157,7 @@ export async function sendDailyWin(game: SolitaireGameId): Promise<void> {
 
 /** A game's board on `day`, read as the active profile's player (made now if they have none: the server shows each player where
  * they stand). */
-export const fetchDailyBoard = (game: SolitaireGameId, day: string): Promise<DailyBoard> => asPlayer<DailyBoard>(activeOwner("Pick a profile to see today's board"), 'GET', dealPath(day, game))
+export const fetchDailyBoard = async (game: SolitaireGameId, day: string): Promise<DailyBoard> => asPlayer<DailyBoard>(activeOwner("Pick a profile to see today's board"), 'GET', dealPath(day, game))
 
 /** A profile's answer to showing on the public boards (the active one's, by default; any one from its Edit Profile screen). A yes
  * sends their tag and color with it. */

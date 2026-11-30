@@ -16,13 +16,14 @@ import { GAME_TITLES, type SolitaireGameId } from '@/stores/statsTypes'
 import { commaString } from '@/utils/commaString'
 import { safeBack } from '@/utils/navigation'
 
+// The page's cap in a window wider than tall (the page's own: a frame's would bring Back in from the window's corner with it)
 const MAX_WIDTH = 640
 
 /** A game's Daily board for today: the players who chose to show, by score (moves plus the server's seconds), and where you stand. */
 export function DailyBoardScreen() {
   const { game } = useLocalSearchParams<{ game: SolitaireGameId }>()
   return (
-    <ScreenFrame portalHost maxContentWidth={MAX_WIDTH}>
+    <ScreenFrame portalHost>
       <BoardContent key={game} game={game} />
     </ScreenFrame>
   )
@@ -51,7 +52,7 @@ function BoardContent({ game }: { game: SolitaireGameId }) {
   const you = board && 'rank' in board.you ? board.you : null
   const youOnBoard = !!board?.entries.some((entry) => entry.you)
   return (
-    <BaseStatsScreen title={`${GAME_TITLES[game]} Daily`} onBack={safeBack} insets={insets} fg={CHROME_FG} bg='transparent'>
+    <BaseStatsScreen title={`${GAME_TITLES[game]} Daily`} onBack={safeBack} insets={insets} maxContentWidth={MAX_WIDTH} fg={CHROME_FG} bg='transparent'>
       <StatSection label={formatDay(day, new Date()).toUpperCase()}>
         {!board && !error && <ActivityIndicator style={styles.loading} />}
         {error && <Muted text={error} />}

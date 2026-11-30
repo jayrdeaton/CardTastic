@@ -1246,10 +1246,10 @@ Jay asked for the slow Stats screen (finding 7 of 2026-11-25) to be looked into,
    Records' Daily one) hand it `TODAY_PULSES` (3), on every platform.
 
 **What's left:** the wells below the fold fill in over about 5 s after the screen shows, and frames run 0.1 to 0.2 s while they
-do (about 28 fps), since each text still costs the main thread its 2 ms. **Scrolling could be 60 fps:** every frame walks every
-view on the page, and `removeClippedSubviews` on the stats page's scroller took it from 44 to 60 (main thread 16 to 5 ms,
-RenderThread 21 to 11). It's `BaseStatsScreen`'s, in `@tastic/hud`, whose tree held another session's unreleased work; check the
-pickers' open menus while scrolled before taking it.
+do (about 28 fps), since each text still costs the main thread its 2 ms. **Scrolling is 58 to 60 fps since
+`@tastic/hud` 0.41.0** (44 before it: every frame walked every view on the page): on Android `BaseStatsScreen` drops its off-screen
+children (`removeClippedSubviews`, main thread 16 to 5 ms, RenderThread 21 to 11) and holds the page still while a menu on it is
+open, whose row would take it along (hud's CLAUDE.md).
 
 **Measuring a package's change without touching the app:** an overlay folder in `.expo/perf-harness/` mirroring the project
 (`node_modules/@rific/heatmap/src/...`), put over Metro's resolution by a `NODE_OPTIONS=--require` hook that wraps
@@ -1259,3 +1259,25 @@ recordings: `~/Library/Application Support/Claude/side-session-notes/cardtastic-
 Seen on the phone: the page as it fills, a tapped day outlined with its deals on the line. Seen on the web (402x874): all 365 days and
 every well come in, the first tap on a day. Not checked: an iPhone, the pulse's third beat by eye, a phone held sideways. Tests:
 `playCalendar`, `dailyCalendar` and `solitaireStats`.
+
+## Stats sideways has no header band (2026-11-30)
+
+Jay: the Stats screen in landscape "reserves a bunch of the vertical space unnecessarily", and upstream if possible. Its header kept 68 of a 402pt-tall phone whatever was scrolled to, under a title that repeated the picked tab, and cut off the calendar's bottom. Fixed in `@tastic/hud` 0.41.0 (`BaseStatsScreen`) and `@tastic/shell` 0.24.0 (its stats screen); hud's CLAUDE.md has the detail.
+
+- **In a window wider than tall** Back stands in the window's corner, as in a game, the tabs are beside it, and the page runs the whole height, scrolling from the margins too. The whole calendar shows at 874x402 and at 667x375. Upright is unchanged.
+- **The Daily board** (`DailyBoardScreen`) is on the same page with no tabs, so its title is the first line and scrolls away. It hands the page its 640pt cap (`maxContentWidth`) instead of capping its `ScreenFrame`, which would bring Back in from the corner.
+- **Profiles and Edit Profile** drew the same band until `@tastic/profile` 0.31.0: see the next section.
+- hud 0.41.0 also drops the Stats page's off-screen children on Android (the scrolling left over in the section above: 58 to 60 fps on the Stylo).
+- JavaScript only: the fingerprints are the same (iOS `560df10d`, Android `95977208`). Seen on the web build (hud's CLAUDE.md has the sizes); not on a device.
+
+## Favorite profiles, and Profiles sideways (2026-11-30)
+
+`@tastic/profile` 0.31.1 and `@tastic/shell` 0.25.0 (profile's CLAUDE.md, "Favorites" and "Profiles and Edit Profile sideways have no header band", has the design). No code here changed: every pack's Profiles, Edit Profile, seat menus and Stats come from the two packages.
+
+- **Favorites** (Jay: "I have 20 nieces and nephews, it would be nice to surface mine and my kids to the top of the list"): a Favorite switch ("Keep at top") in the tag's row on Edit Profile and New Profile, at the form's right edge. Favorites lead Profiles, the seat menus and Stats' player menu, a line under them, each group alphabetical (Stats listed profiles in the order they were made before); on Profiles a favorite's row ends in a filled star. Kept on the profile in the shared roster, so on iOS and the web it covers every Tastic game with this version; nothing about it goes to a server. Who a seat starts on is still the last one picked. profile 0.30.0 had star buttons on every Profiles row for an hour; Jay moved it into the form.
+- **Profiles and Edit Profile sideways** are the Stats screen's page now: Back (and Edit Profile's Done) in the window's corners, the page the whole height, Edit Profile's title beside the chip.
+- **Fingerprints:** profile is native on iOS, so the iOS one moved (`560df10d` to `3d55fd76`); Android's didn't (`95977208`). iPhones need a new build for this, and an OTA from here won't reach a build made before it.
+- Seen on the web build at 402x874, 360x740, 874x402, 667x375, 640x360 and 1180x820, dark and light; not on a device, nor with the keyboard up sideways.
+- **Edit Profile in light mode:** its labels, hints, Done and Delete Profile were dark on the felt (its muted color was black at half opacity by appearance, while the shell hands it only the pack's `foreground`). Fixed in `@tastic/profile` 0.31.1 (its CLAUDE.md, "Edit Profile on a host's own text color"): they follow the felt's white, and Delete Profile is filled, as Reset All Stats is. Done stays top right and Delete at the bottom (Jay, the same day, asked whether to swap them).
+
+**A Daily board's web address opened as Guest crashed the page** (2026-11-30): `fetchDailyBoard` worked out whose call it was before its promise, so "Pick a profile to see today's board" was thrown as the board's effect ran instead of shown on it. It's an `async` function now, as every other call in `stores/daily.ts` is. Pinned by `stores/daily.test.ts`. The app's own way there asks a guest for a name first, so only an address (or a reload) reached it.
