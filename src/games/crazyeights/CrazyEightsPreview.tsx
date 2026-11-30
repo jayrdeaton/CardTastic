@@ -1,8 +1,8 @@
-import { type AnyCard, CARD_ASPECT, CardSizeProvider, type Rank, type Suit } from '@tastic/cards'
+import { type AnyCard, CARD_ASPECT, type Rank, type Suit } from '@tastic/cards'
 import type { GamePreviewProps } from '@tastic/shell'
-import { StyleSheet, View, type ViewStyle } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { PlayingCard } from '@/components/PlayingCard'
+import { type PreviewCard, PreviewCards } from '@/components/PreviewCards'
 import { usePreviewFelt } from '@/components/previewFelt'
 import { useTableColors } from '@/components/theme'
 
@@ -30,7 +30,7 @@ export function CrazyEightsPreview({ width, height }: GamePreviewProps) {
   const lift = cardHeight * 0.12
   const pileTop = height / 2 - cardHeight * 1.05
   const handTop = height / 2 + cardHeight * 0.05
-  const placed: { card: AnyCard; style: ViewStyle }[] = []
+  const placed: PreviewCard[] = []
   PILE.forEach((c, i) => placed.push({ card: c, style: { left: width / 2 - cardWidth / 2 + (i === 0 ? -cardWidth * 0.08 : 0), position: 'absolute', top: pileTop, transform: [{ rotate: i === 0 ? '-6deg' : '3deg' }] } }))
   let x = width / 2 - (units * cardWidth) / 2
   for (const { card: c, fits } of HAND) {
@@ -39,11 +39,7 @@ export function CrazyEightsPreview({ width, height }: GamePreviewProps) {
   }
   return (
     <View style={[styles.box, { backgroundColor: felt ? colors.tableFelt : undefined, height, width }]}>
-      <CardSizeProvider width={cardWidth}>
-        {placed.map(({ card: c, style }) => (
-          <PlayingCard key={c.id} card={c} disabled style={style} />
-        ))}
-      </CardSizeProvider>
+      <PreviewCards width={cardWidth} cards={placed} />
     </View>
   )
 }

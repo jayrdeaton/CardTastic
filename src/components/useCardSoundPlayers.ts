@@ -1,5 +1,8 @@
 import { useAudioPool } from '@rific/feedback-press/audio'
 import { useRef } from 'react'
+import { useSelector } from 'react-redux'
+
+import type { RootState } from '@/redux/store'
 
 const CARDS_PLAY_SOUND = require('../../assets/sounds/cards-play.wav')
 const CARDS_INVALID_SOUND = require('../../assets/sounds/cards-invalid.wav')
@@ -15,10 +18,16 @@ const PLAY_THROTTLE_MS = 40
  * why web needs a different implementation entirely, not just a different backend flag. Call
  * exactly once, at the root (_layout.tsx), and feed the result into FeedbackPressProvider's
  * `sound` prop - every other call site should use useCardSoundEffects (useCardSounds.ts)
- * instead, so the pools aren't recreated per-consumer. */
+ * instead, so the pools aren't recreated per-consumer.
+ *
+ * With Sound off the pools make no players (`enabled`), and with it on each starts with one and adds more only as they're
+ * needed, one a task (@rific/feedback-press 0.15.0). They used to make all 12 at every launch, sound on or off: each takes
+ * a slow Android phone about 0.1 s (an LG Stylo 6), over a second of its launch before Home was drawn. Read from the store,
+ * since this runs above the FeedbackPressProvider it feeds. */
 export function useCardSoundPlayers() {
-  const rawPlayCard = useAudioPool(CARDS_PLAY_SOUND, { poolSize: 8 })
-  const playInvalidSound = useAudioPool(CARDS_INVALID_SOUND)
+  const enabled = useSelector((state: RootState) => state.sound.enabled)
+  const rawPlayCard = useAudioPool(CARDS_PLAY_SOUND, { poolSize: 8, enabled })
+  const playInvalidSound = useAudioPool(CARDS_INVALID_SOUND, { enabled })
   const lastPlayRef = useRef(0)
 
   function playCardSound() {

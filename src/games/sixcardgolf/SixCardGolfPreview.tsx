@@ -1,8 +1,8 @@
-import { type AnyCard, CARD_ASPECT, CardSizeProvider, type Rank, type Suit } from '@tastic/cards'
+import { type AnyCard, CARD_ASPECT, type Rank, type Suit } from '@tastic/cards'
 import type { GamePreviewProps } from '@tastic/shell'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 
-import { PlayingCard } from '@/components/PlayingCard'
+import { PreviewCards } from '@/components/PreviewCards'
 import { usePreviewFelt } from '@/components/previewFelt'
 import { useTableColors } from '@/components/theme'
 
@@ -24,12 +24,7 @@ export function SixCardGolfPreview({ width, height }: GamePreviewProps) {
   const at = (x: number, y: number, rotate = 0): ViewStyle => ({ left: x, position: 'absolute', top: y, transform: [{ rotate: `${rotate}deg` }] })
   return (
     <View style={[styles.box, { backgroundColor: felt ? colors.tableFelt : undefined, height, width }]}>
-      <CardSizeProvider width={cardWidth}>
-        {GRID.map((c, i) => (
-          <PlayingCard key={c.id} card={c} disabled style={at(left + (i % 3) * (cardWidth + gap), gap + Math.floor(i / 3) * (cardHeight + gap))} />
-        ))}
-        <PlayingCard card={DISCARD} disabled style={at(left + gridWidth + gap * 4, (height - cardHeight) / 2, 6)} />
-      </CardSizeProvider>
+      <PreviewCards width={cardWidth} cards={[...GRID.map((c, i) => ({ card: c, style: at(left + (i % 3) * (cardWidth + gap), gap + Math.floor(i / 3) * (cardHeight + gap)) })), { card: DISCARD, style: at(left + gridWidth + gap * 4, (height - cardHeight) / 2, 6) }]} />
     </View>
   )
 }

@@ -1,9 +1,9 @@
-import { type AnyCard, CARD_ASPECT, CardSizeProvider, type Rank, type Suit } from '@tastic/cards'
+import { type AnyCard, CARD_ASPECT, type Rank, type Suit } from '@tastic/cards'
 import type { GamePreviewProps } from '@tastic/shell'
-import { StyleSheet, View, type ViewStyle } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Icon } from 'react-native-paper'
 
-import { PlayingCard } from '@/components/PlayingCard'
+import { type PreviewCard, PreviewCards } from '@/components/PreviewCards'
 import { usePreviewFelt } from '@/components/previewFelt'
 import { useTableColors } from '@/components/theme'
 
@@ -28,7 +28,7 @@ export function FourCrownsPreview({ width, height }: GamePreviewProps) {
   const top = (height - cardHeight) / 2 - height * 0.04
   const badge = Math.max(10, Math.round(cardWidth * 0.3))
   let x = (width - units * cardWidth) / 2
-  const placed: { card: AnyCard; style: ViewStyle }[] = []
+  const placed: PreviewCard[] = []
   const lines: { left: number; width: number }[] = []
   let wildLeft = 0
   GROUPS.forEach((group, g) => {
@@ -44,11 +44,7 @@ export function FourCrownsPreview({ width, height }: GamePreviewProps) {
   })
   return (
     <View style={[styles.box, { backgroundColor: felt ? colors.tableFelt : undefined, height, width }]}>
-      <CardSizeProvider width={cardWidth}>
-        {placed.map(({ card: c, style }) => (
-          <PlayingCard key={c.id} card={c} disabled style={style} />
-        ))}
-      </CardSizeProvider>
+      <PreviewCards width={cardWidth} cards={placed} />
       <View style={[styles.wild, { borderRadius: badge / 2, height: badge, left: wildLeft + (cardWidth * STEP - badge) / 2, top: top + cardHeight - badge - 3, width: badge }]}>
         <Icon source='crown' size={badge * 0.66} color='#fff' />
       </View>

@@ -1,8 +1,8 @@
-import { type AnyCard, CARD_ASPECT, CardSizeProvider, type Rank, type Suit } from '@tastic/cards'
+import { type AnyCard, CARD_ASPECT, type Rank, type Suit } from '@tastic/cards'
 import type { GamePreviewProps } from '@tastic/shell'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 
-import { PlayingCard } from '@/components/PlayingCard'
+import { PreviewCards } from '@/components/PreviewCards'
 import { usePreviewFelt } from '@/components/previewFelt'
 import { useTableColors } from '@/components/theme'
 
@@ -22,11 +22,7 @@ export function TrashPreview({ width, height }: GamePreviewProps) {
   const at = (i: number): ViewStyle => ({ left: left + (i % 5) * (cardWidth + gap), position: 'absolute', top: gap + Math.floor(i / 5) * (cardHeight + gap) })
   return (
     <View style={[styles.box, { backgroundColor: felt ? colors.tableFelt : undefined, height, width }]}>
-      <CardSizeProvider width={cardWidth}>
-        {SPOTS.map((c, i) => (
-          <PlayingCard key={c.id} card={c} disabled style={at(i)} />
-        ))}
-      </CardSizeProvider>
+      <PreviewCards width={cardWidth} cards={SPOTS.map((c, i) => ({ card: c, style: at(i) }))} />
     </View>
   )
 }

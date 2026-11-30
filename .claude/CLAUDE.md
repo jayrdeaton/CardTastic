@@ -1079,12 +1079,12 @@ nothing was throttled (thermal status 0, the big cores at 2.3 GHz throughout).
 **All of it together** (the same day, on the perf app with fixes 1, 2, 3 and 5 and the bitmap backs, whose deal numbers
 are in "Bitmap card backs on Android"):
 - **The FreeCell finish and win:** 40 fps, longest gap 148 ms, no blank card.
-- **Klondike deals:** 5 blank frames in two deals, as before (the smaller cause in finding 3).
-- **FreeCell deals:** one frame of 66 to 87 ms in 3 of 4 deals, right at the deal's end, where rows 4 down (about 16 cards)
-  are blank white and then painted in the next frame. It was 58 frames with the shortcut, and 0 in the two deals measured
-  without it before fix 5 and the backs.
-- **Likely cause, not checked:** the landed deal ghosts let go at `DEAL_LANDED_MAX_MS` (150) before the faces' onLoad
-  reaches JS, which is busy at the deal's end. A longer hold on Android is the thing to try.
+- **Klondike deals:** 4 blank frames in a deal, as before (the smaller cause in finding 3), and 1 more after a skip.
+- **FreeCell deals:** 0 blank frames in 8 deals, at both 150 and 600 ms for `DEAL_LANDED_MAX_MS` (so it stays 150).
+- **Skipped deals flash:** a deal skipped by a tap flashes for one frame (66 to 218 ms). The cards that hadn't taken off
+  appear at once, blank white, and paint in the next frame. This happened in every FreeCell deal the measuring script
+  skipped by mistake. The script's "confirm" tap landed on the board whenever New Game asked nothing (a fresh deal has no
+  moves). Not fixed: it needs a deliberate skip, and lasts a frame.
 
 The recordings and the gfxinfo summary are outside the repo, in
 `~/Library/Application Support/Claude/side-session-notes/local_b35a5df5-a6df-4c25-a41e-ae7ec49dfb51/stylo6-recordings/`. The React commit counter is the skill's `react-commit-prelude.js` (prepended to the bundle; installing the hook from
@@ -1157,3 +1157,55 @@ frame late (cardFacePaint.ts), so it needs its own check first (Jay, the same da
 - **Tests:** `bitmapCardBacks.test.tsx` covers the bake (every width, every frame the palettes draw, the black only on
   Ornate), the nearest width, the SVG fallbacks, the stacked tints, CardBackArt and the Monogram on bitmaps, and the warmup.
   Not seen on any other Android phone, or in dark mode or with Invert on the Stylo.
+
+## Home on the LG Stylo 6: launch and the tab switch (2026-11-29)
+
+Jay: Home is "super slow to load" and "super slow to switch between solitaire and multiplayer". The 2026-11-25 run timed
+Home's cold start, rest and scroll, never the tab switch. Measured and fixed the same day on the same perf app and phone
+(portrait, light, the screenshot seed, `cmd package compile -m speed-profile` first), with bundles that time every module and
+every React commit (the profiling renderer), simpleperf and atrace.
+
+| | Before | After |
+| --- | --- | --- |
+| Tap to Home complete, previews and all (recording) | about 6.1 s (3.7 s splash, 1.4 s blank light grey, 1.1 s half drawn) | 3.5 s, splash straight to Home |
+| Process start to the end of the last stall over 110 ms, Sound off | 6.7 to 7.7 s | 3.2 to 3.8 s (one run of four 4.9: a tile building) |
+| The same, Sound on | not measured (the players were made either way) | 3.8 to 5.3 s |
+| Switch to Two Player | 0.77 to 0.85 s of JS stall, worst frame 505 ms | no stall over 80 ms, worst frame 195 ms |
+| Switch back | 0.36 to 0.42 s | no stall over 80 ms |
+
+1. **The card sounds made 12 ExoPlayers at every launch, Sound on or off** (pools of 8 and 4, about 95 ms each: the JS thread
+   waits for the busy main thread). Making none moved the last stall from 6.7 to 4.9 s by itself. `@rific/feedback-press`
+   0.15.0 starts each pool with one player and makes the rest one at a time as they're needed, and none while `enabled` is
+   false; `useCardSoundPlayers` passes the store's `sound.enabled` (it runs in the shell's FeedbackBridge, above the provider
+   `useGatedAudioPool` reads).
+2. **Home built both tabs, and every switch rebuilt them.** The shell's half (its CLAUDE.md, "Home's launch and tab switch on a
+   slow phone", released in 0.21.0 the same day): memoized panes, the hidden one kept mounted at opacity 0 instead of `display: 'none'`
+   (which Fabric unmounts natively), the other tab built a game at a time once Home has been up a moment. So "the other tab's
+   games hidden rather than unmounted" under "Home's tabs" above is true on a phone only from 0.21.0.
+3. **The two-player previews are still views** (`components/PreviewCards.tsx`): their 65 cards were PlayingCards, each a
+   Pressable wired for sound and haptics with a dozen hooks and five to eight native views. Now each is a shadowed view over
+   the face bitmap, or the player's back, with the theme, settings and player read once a preview. They lost the cards' gloss
+   and 1pt border, which don't show at that size. A new two-player preview uses it; `previewCards.test.tsx` fails if
+   PlayingCards come back.
+4. **The splash lifted before Home was mounted** (finding 6 of 2026-11-25): the grey was auto-paper's own background. The
+   shell's new `screen` gate holds it until the stack's first screen has laid out.
+5. **`ProfileThemeSync` set the theme on mount even when it already was the player's,** a render of the whole tree. It checks
+   first now (`packRoot.test.tsx`).
+
+**What's left of a launch,** not looked into: about 1.3 s of process start and bundle load before React runs; the modules
+(React Native's UIManager and BridgelessUIManager about 0.5 s, the rest about 0.5 s); Home's first mount and draw (about 0.1 s
+of it the previews' SVGs); and about 0.3 s of Hermes on the main thread as Home mounts, likely worklets compiling. Home's hero
+wave still redraws the window forever (finding 4 of 2026-11-25).
+
+**A JS stall may be the main thread's:** React Native's Android timers fire from the main thread's frame callback, so the
+harness's stall timer also counts time JS was idle while the main thread was busy. Tell them apart with atrace's sched events
+(`adb shell atrace -t 9 -b 48000 -a <id> sched dalvik view gfx`): a JS thread asleep and woken by the main thread is idle.
+
+The same change brought every dependency current (Expo 58.1.0, `@tastic/shell` 0.21, `@tastic/hud` 0.40, `@tastic/profile`
+0.29, `@rific/toaster` 0.14): the Play build on the Stylo is fingerprint `d4b862dc`, so a new native build was due anyway.
+Fingerprints after: iOS `f86c23a2`, Android `5ef98d84`. The shell's changes were measured yalc-linked before 0.21.0 was released, and the phone's numbers
+are from the 2026-11-25 APK's native side (Expo 58.0). Seen on the phone: both tabs, taps on rows and rules buttons landing on
+the right game with the hidden pane stacked over them, the two-player heroes. Seen on the web at 1280x720: the wide grid and
+its tabs. Not checked: an iPhone, a phone held sideways, VoiceOver or TalkBack, a launch that resumes a game, a native build of
+the new dependencies. Recordings and scripts:
+`~/Library/Application Support/Claude/side-session-notes/cardtastic-home-2026-11-29/`.

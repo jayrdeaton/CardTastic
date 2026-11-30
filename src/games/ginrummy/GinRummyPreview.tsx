@@ -1,8 +1,8 @@
-import { type AnyCard, CARD_ASPECT, CardSizeProvider, type Rank, type Suit } from '@tastic/cards'
+import { type AnyCard, CARD_ASPECT, type Rank, type Suit } from '@tastic/cards'
 import type { GamePreviewProps } from '@tastic/shell'
-import { StyleSheet, View, type ViewStyle } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { PlayingCard } from '@/components/PlayingCard'
+import { type PreviewCard, PreviewCards } from '@/components/PreviewCards'
 import { usePreviewFelt } from '@/components/previewFelt'
 import { useTableColors } from '@/components/theme'
 
@@ -28,7 +28,7 @@ export function GinRummyPreview({ width, height }: GamePreviewProps) {
   const cardHeight = cardWidth / CARD_ASPECT
   const top = (height - cardHeight) / 2 - height * 0.04
   let x = (width - units * cardWidth) / 2
-  const placed: { card: AnyCard; style: ViewStyle }[] = []
+  const placed: PreviewCard[] = []
   const lines: { left: number; width: number }[] = []
   GROUPS.forEach((group, g) => {
     const left = x
@@ -42,11 +42,7 @@ export function GinRummyPreview({ width, height }: GamePreviewProps) {
   })
   return (
     <View style={[styles.box, { backgroundColor: felt ? colors.tableFelt : undefined, height, width }]}>
-      <CardSizeProvider width={cardWidth}>
-        {placed.map(({ card: c, style }) => (
-          <PlayingCard key={c.id} card={c} disabled style={style} />
-        ))}
-      </CardSizeProvider>
+      <PreviewCards width={cardWidth} cards={placed} />
       {lines.map(({ left, width: lineWidth }) => (
         <View key={left} style={[styles.line, { backgroundColor: colors.hintGreen, left: left + 2, top: top + cardHeight + 4, width: lineWidth - 4 }]} />
       ))}

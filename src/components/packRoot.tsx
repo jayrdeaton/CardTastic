@@ -1,7 +1,7 @@
 import { useAutoPaperTheme, useThemeSettings } from '@rific/auto-paper'
 import { useOnlinePlayersSync } from '@tastic/profile/online'
 import { type FeedbackSounds, type PackGuide, type StackScreenOptions, useProfiles } from '@tastic/shell'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 import { CardBackWarmup } from '@/components/CardBackWarmup'
 import { ReducedMotionBridge, useMotionReduced } from '@/components/reducedMotion'
@@ -36,7 +36,8 @@ import { usePlayer } from '@/stores/profiles'
  * than invent a second, differently-muted formula) keeps the chrome and the table reading as one
  * palette instead of two similarly-muted-but-not-quite-matching ones.
  *
- * Also sets THEME_HARMONY every time: a theme saved before it changed keeps the old harmony.
+ * Also sets THEME_HARMONY: a theme saved before it changed keeps the old harmony. A theme that already is the player's is
+ * left alone, as the shell's is: setting it again, as every launch did, renders the whole app once more for nothing.
  *
  * The shell's Home does the same (useSeatColors, through the pack's `seatTheme`, the same playerTheme), but only while
  * Home is mounted: a cold launch that resumes a deal replaces Home with the game, so a dark-mode change (or a player's
@@ -47,9 +48,15 @@ import { usePlayer } from '@/stores/profiles'
 function ProfileThemeSync() {
   const { color } = usePlayer()
   const { dark } = useAutoPaperTheme()
-  const { set } = useThemeSettings()
+  const { settings, set } = useThemeSettings()
+  const current = useRef(settings)
   useEffect(() => {
-    set(playerTheme(color, dark))
+    current.current = settings
+  }, [settings])
+  useEffect(() => {
+    const next = playerTheme(color, dark)
+    if (current.current.color === next.color && current.current.harmony === next.harmony) return
+    set(next)
   }, [color, dark, set])
   return null
 }
