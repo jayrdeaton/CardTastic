@@ -20,6 +20,13 @@ Limits: title 30, subtitle 30, promotional text 170 (editable any time without r
 
 `releaseNotes` (What's New) is left out while no version has gone live (none had on 2026-11-23: the iTunes lookup for `com.infinitetoken.solitaire` still found nothing, so 1.3.0 is still the first). Add it to `info.en-US` for every version after the first one released.
 
+**What's New for 1.4.0** (not in `store.config.json`: add it as `releaseNotes` only if 1.3.0 goes live first, 246 characters). If 1.3.0 is pulled, 1.4.0 is the first version and has none:
+
+> • Smoother play and quicker screens, most of all on older phones
+> • How to Play opens over the board the first time you play each game
+> • Favorite a player to keep them at the top of every list
+> • Profiles that read clearly on the felt in light mode
+
 ## Screenshots (uploaded by hand)
 
 `store/screenshots/iphone-medium/` (1206x2622) goes in the "iPhone 6.1" or 6.3" displays" slot, which App Store Connect requires (a 1320x2868 file there fails with "File dimensions are invalid"). `store/screenshots/iphone/` (1320x2868) is for the optional 6.9" slot, and `store/screenshots/ipad/` (2064x2752) for the 13" iPad slot. Apple scales these to every smaller device. The iPad set is required because `ios.supportsTablet` is on. The order in the folder is the upload order; the first three are what search results show.

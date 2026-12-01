@@ -1281,3 +1281,9 @@ Jay: the Stats screen in landscape "reserves a bunch of the vertical space unnec
 - **Edit Profile in light mode:** its labels, hints, Done and Delete Profile were dark on the felt (its muted color was black at half opacity by appearance, while the shell hands it only the pack's `foreground`). Fixed in `@tastic/profile` 0.31.1 (its CLAUDE.md, "Edit Profile on a host's own text color"): they follow the felt's white, and Delete Profile is filled, as Reset All Stats is. Done stays top right and Delete at the bottom (Jay, the same day, asked whether to swap them).
 
 **A Daily board's web address opened as Guest crashed the page** (2026-11-30): `fetchDailyBoard` worked out whose call it was before its promise, so "Pick a profile to see today's board" was thrown as the board's effect ran instead of shown on it. It's an `async` function now, as every other call in `stores/daily.ts` is. Pinned by `stores/daily.test.ts`. The app's own way there asks a guest for a name first, so only an address (or a reload) reached it.
+
+## Shell 0.26 and the rest (2026-12-01)
+
+Jay: the latest of every rific, tastic and expo package, for the next native builds. @tastic/shell 0.26, hud 0.42, profile 0.32, split-screen 0.7; Expo was current. CardTastic sets no `maxPlayers`, so the shell's parties change nothing here (Crazy Eights and Four Crowns seat their own). No app code changed. The react-native-svg patch still applies.
+
+- **Checked:** verify (2,127 tests), Expo Doctor, the production web build (Home, Gin Rummy's setup, Stats: no console errors), and a local Android release (arm64) compiled from a fresh prebuild. Not on a device.
