@@ -245,3 +245,10 @@ All eight approved as recommended (Jay, 2026-10-29), with one addition to 1: the
 ## Guest stats, upstream in every game (planned 2026-12-13)
 
 Jay, 2026-12-13: "abstract that upstream and do it in every game", of the Stats screen's Guest entry, which only CardTastic has. The plan is in `../React-Native-Game-Shell/.claude/CLAUDE.md`, "Guest stats in every game": the shell keeps a guest's stats for every game and `guestStats` goes. Here: Its own guest stats (`stores/gameStats.tsx`, `GUEST_PLAYER_ID`) move onto the shell's, and `guestStats` leaves `src/pack.ts`. Not in the 2026-12 release round. Jay's call when it's built: one Guest entry for every guest at a table, or one per seat.
+
+## Next release (after 1.4.0, reviewed 2026-12-14)
+
+- **Where 1.4.0 stands:** tagged 2026-12-01; the App Store showed 1.3.0 live (released 2026-12-02) and Google Play 1.2.8 on 2026-12-14. The drafted What's New (`store.config.json`) and Play notes (`store/google-play.md`) assume neither store has 1.4.0; trim them if one does.
+- **Screenshots:** retake 03-daily (the seat button reads P1 under PLAYER) and 04-win (the compact header) on iPhone, iPad and Android, then redraw the search art (it uses 04).
+- **iOS check:** done on the simulator 2026-12-14 (`.claude/CLAUDE.md`, "Release review since 1.4.0"). Still not on a phone.
+- **`store.config.json`'s `apple.version`** is set to 1.5.0 by hand in the release commit (the release bumps only `package.json` and `app.json`); do the same before every release.

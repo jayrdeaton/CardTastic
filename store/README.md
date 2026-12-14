@@ -18,10 +18,11 @@ eas metadata:push
 
 Limits: title 30, subtitle 30, promotional text 170 (editable any time without review), description 4000, keywords 100 in total with the commas. Keywords don't repeat words already in the title or subtitle ("solitaire" is indexed from the title, "ad", "free", "card" and "games" from the subtitle; "CardTastic" is one word, so it does NOT match a search for "card" or "cards" on its own). 1.3.0 swapped "speed" for "daily" (2026-11-23), so "daily solitaire" matches with the title; "speed" alone mostly matched speed tests and racing games.
 
-`releaseNotes` (What's New) is left out while no version has gone live (none had on 2026-11-23: the iTunes lookup for `com.infinitetoken.solitaire` still found nothing, so 1.3.0 is still the first). Add it to `info.en-US` for every version after the first one released.
+`releaseNotes` (What's New) is in `info.en-US` for every version after the first one released. 1.3.0 went live on 2026-12-02 (the iTunes lookup for `com.infinitetoken.solitaire`, 2026-12-14), the first version on the App Store, so every version from the next one on has it.
 
-**What's New for 1.4.0** (not in `store.config.json`: add it as `releaseNotes` only if 1.3.0 goes live first, 246 characters). If 1.3.0 is pulled, 1.4.0 is the first version and has none:
+**What's New for the version after 1.3.0** (in `store.config.json`, 335 characters, drafted 2026-12-14). It covers everything since 1.3.0's build: 1.4.0's four lines (tagged 2026-12-01; the App Store still showed 1.3.0 on 2026-12-14) and the seats round. If 1.4.0 went out after all, only the first line is new:
 
+> • Every player at Crazy Eights and Four Crowns picks a profile and keeps their own stats
 > • Smoother play and quicker screens, most of all on older phones
 > • How to Play opens over the board the first time you play each game
 > • Favorite a player to keep them at the top of every list

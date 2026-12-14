@@ -89,6 +89,16 @@ When the App Store description changes, change this one the same way (the three 
 CardTastic's first release on Android: eleven solitaire games and nine games for two to four players.
 ```
 
+**Release notes for the next version** (375 of 500, drafted 2026-12-14). Play still showed 1.2.8 on 2026-12-14 ("Updated on Nov 12, 2026"), so they cover everything since: the Daily Deals (1.3.0), 1.4.0 and the seats round. If 1.3.0 or 1.4.0 went out on Play after all, drop the lines it already carried:
+
+```
+• Daily Deals: the same shuffle for everyone each day in every solitaire game, always winnable
+• Every player at Crazy Eights and Four Crowns picks a profile and keeps their own stats
+• Smoother play and quicker screens, most of all on older phones
+• How to Play opens over the board the first time you play each game
+• Favorite a player to keep them at the top of every list
+```
+
 **Graphics** (in `store/screenshots/google-play/`, gitignored like the App Store's):
 
 - **App icon:** `icon-512.png`, 512 x 512, 32-bit PNG with alpha (opaque), the iOS icon (`assets/images/icon-dark.png`, the four aces on Rose's felt) scaled down: `ffmpeg -i assets/images/icon-dark.png -vf scale=512:512:flags=lanczos -pix_fmt rgba store/screenshots/google-play/icon-512.png`. Google rounds its corners and adds the shadow itself.
