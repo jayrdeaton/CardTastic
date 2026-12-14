@@ -5,7 +5,7 @@
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, useCompactDialog, useOverlayCardColors } from '@tastic/hud/chrome'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, useOverlayCardColors } from '@tastic/hud/chrome'
 import { useEffect } from 'react'
 import { BackHandler, StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -17,7 +17,6 @@ import type { Seat } from './TableChrome'
 export function PassCover({ seat, message, onReady, testID }: { seat: Seat; message: string; onReady: () => void; testID: string }) {
   const { colors } = useAutoPaperTheme()
   const { fg } = useOverlayCardColors()
-  const { compact, onLayout } = useCompactDialog()
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true)
@@ -25,9 +24,9 @@ export function PassCover({ seat, message, onReady, testID }: { seat: Seat; mess
   }, [])
 
   return (
-    <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+    <OverlayBackdrop style={styles.overlay}>
       <OverlayCard style={styles.card} accessibilityViewIsModal testID={testID}>
-        <DialogHeader icon='account-arrow-right' title={`Pass to ${seat.name}`} compact={compact} />
+        <DialogHeader icon='account-arrow-right' title={`Pass to ${seat.name}`} />
         <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
           {message}
         </Text>

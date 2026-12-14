@@ -1,6 +1,6 @@
 import { useAutoPaperTheme } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useCompactDialog, useOverlayCardColors } from '@tastic/hud/chrome'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
@@ -18,14 +18,13 @@ export interface LossBannerProps {
 export function LossBanner({ onNewGame, onUndo }: LossBannerProps) {
   const { colors } = useAutoPaperTheme()
   const { fg } = useOverlayCardColors()
-  const { compact, onLayout } = useCompactDialog()
   return (
     // The backdrop takes every touch, like WinBanner's: Undo is on the card, and Home/Settings are portaled above it.
-    <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+    <OverlayBackdrop style={styles.overlay}>
       <OverlayCard style={styles.card}>
         {/* The theme's primary like every other dialog's header (it used to be the muted ink, a
           deliberate "not a celebration"; Jay, 2026-10-15, wants one header everywhere). */}
-        <DialogHeader icon='cards-outline' title='No Moves Left' compact={compact} />
+        <DialogHeader icon='cards-outline' title='No Moves Left' />
         <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
           This deal can&rsquo;t be won from here.
         </Text>

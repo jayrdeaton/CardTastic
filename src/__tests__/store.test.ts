@@ -2,7 +2,7 @@ import type { Profile } from '@tastic/profile'
 import * as shell from '@tastic/shell'
 
 import { GUIDE_VERSION } from '@/constants/guide'
-import { GUEST_PLAYER_ID, SEAT_COLORS } from '@/constants/player'
+import { GUEST_PLAYER_ID, PARTY_SEAT_COLORS, SEAT_COLORS } from '@/constants/player'
 import { gameInProgressActions } from '@/redux/gameInProgressSlice'
 import { DEFAULT_SETTINGS } from '@/redux/settingsSlice'
 import { reshapeForShell } from '@/redux/shellMigrate'
@@ -102,14 +102,16 @@ describe('the store (pack.ts)', () => {
   it("holds the shell's keys and Solitaire's, and a fresh install saves its root entry and each game's own", async () => {
     const { store, disk } = await launch()
 
-    expect(Object.keys(store.getState()).sort()).toEqual(['_persist', 'achievements', 'appSettings', 'daily', 'dailyHistory', 'gameInProgress', 'guide', 'haptic', 'keepAwake', 'lastActiveGame', 'liveplay', 'opponent', 'playerSettings', 'profileSelection', 'profiles', 'matchStats', 'crazyEightsGuide', 'fourCrownsGuide', 'ginRummyGuide', 'ratslapGuide', 'sixCardGolfGuide', 'slapjackGuide', 'speedGuide', 'trashGuide', 'warGuide', 'recentWins', 'seatColors', 'settings', 'sound', 'theme', 'topWins', 'winnableDeals'].sort())
+    expect(Object.keys(store.getState()).sort()).toEqual(['_persist', 'achievements', 'appSettings', 'daily', 'dailyHistory', 'gameInProgress', 'guide', 'haptic', 'keepAwake', 'lastActiveGame', 'liveplay', 'opponent', 'party', 'playerSettings', 'profileSelection', 'profiles', 'matchStats', 'crazyEightsGuide', 'fourCrownsGuide', 'ginRummyGuide', 'ratslapGuide', 'sixCardGolfGuide', 'slapjackGuide', 'speedGuide', 'trashGuide', 'warGuide', 'recentWins', 'seatColors', 'settings', 'sound', 'theme', 'topWins', 'winnableDeals'].sort())
     expect(Object.keys(disk).sort()).toEqual(['solitaire:root', ...SOLITAIRE_GAME_IDS.map((id) => `solitaire:gameInProgress.${id}`)].sort())
     // Never the saved boards (their own entries) or the per-round state.
     expect(Object.keys(slicesOf(disk['solitaire:root']))).not.toEqual(expect.arrayContaining(['gameInProgress']))
     expect(Object.keys(slicesOf(disk['solitaire:root']))).not.toEqual(expect.arrayContaining(['liveplay']))
     // Seat 1 starts as guest on the pack's seat color, the theme on what that color makes.
-    expect(store.getState().profileSelection).toEqual({ 1: null, 2: null })
+    expect(store.getState().profileSelection).toEqual({ 1: null, 2: null, 3: null, 4: null })
     expect(store.getState().seatColors.lastGuestColor[1]).toBe(SEAT_COLORS[1])
+    // Seats 3 and 4 (Four Crowns, Crazy Eights) start on the pack's own colors, not the shell's green and yellow.
+    expect(store.getState().seatColors.lastGuestColor).toMatchObject(PARTY_SEAT_COLORS)
     // No Lock Orientation since the OS turns the screen (@tastic/shell 0.5).
     expect(store.getState().appSettings).toEqual({ deferBottomEdgeGestures: false })
     expect(store.getState().theme.harmony).toBe('triadic')
@@ -130,7 +132,7 @@ describe('a 1.2.8 save, reshaped in place', () => {
     const { store } = await launch(disk128)
     const state = store.getState()
 
-    expect(state.profileSelection).toEqual({ 1: dad.id, 2: null })
+    expect(state.profileSelection).toEqual({ 1: dad.id, 2: null, 3: null, 4: null })
     expect(state.seatColors).toEqual({ lastGuestColor: { 1: '#009688', 2: SEAT_COLORS[2] }, lastCpuColor: SEAT_COLORS[2], profileColors: { [dad.id]: { color: '#e91e63', profileColor: dad.color } } })
     // Lock Orientation isn't carried over: it went with @tastic/shell 0.5 (the OS turns the screen).
     expect(state.appSettings).toEqual({ deferBottomEdgeGestures: false })
@@ -161,7 +163,7 @@ describe('a 1.2.8 save, reshaped in place', () => {
     expect(root.settings).not.toHaveProperty('lockOrientation')
     expect(root.settings).not.toHaveProperty('lockedRotation')
     expect((root.playerSettings as Record<string, unknown>)[kid.id]).toEqual(filed(1))
-    expect(root.profileSelection).toEqual({ 1: dad.id, 2: null })
+    expect(root.profileSelection).toEqual({ 1: dad.id, 2: null, 3: null, 4: null })
     // The saved games are still in their own entries, untouched.
     expect(disk['solitaire:gameInProgress.klondike']).toBe(disk128['solitaire:gameInProgress.klondike'])
   })

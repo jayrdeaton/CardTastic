@@ -18,7 +18,7 @@ jest.mock('@tastic/hud/chrome', () => {
 })
 
 // Jay, 2026-10-15: "I value consistency above all else." Every dialog opens with @tastic/hud's
-// DialogHeader (icon + title in the theme's primary, the same compact rule) and ends in the shared
+// DialogHeader (icon beside the title in the theme's primary, its one form since hud 0.44) and ends in the shared
 // action row, on the same untinted card. These pin Solitaire's own three dialogs to it; hud's tests
 // pin ConfirmDialog, the How to Play guide and the Settings sheet.
 
@@ -41,7 +41,7 @@ describe('RulesDialog', () => {
   it("opens with the fleet's header: the info icon (the button that opens it) and the game's name", async () => {
     await show(<RulesDialog visible onDismiss={jest.fn()} title='Klondike' rules={rules} />)
 
-    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'information-outline', title: 'Klondike', compact: false }))
+    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'information-outline', title: 'Klondike' }))
     expect(lastHeaderProps().color).toBeUndefined()
     expect(screen.getByText('Build the foundations up by suit.')).toBeTruthy()
   })
@@ -95,7 +95,7 @@ describe('the win and loss cards', () => {
   it("LossBanner opens with the same header, in the theme's primary too (not a muted one of its own)", async () => {
     await show(<LossBanner onNewGame={jest.fn()} onUndo={jest.fn()} />)
 
-    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'cards-outline', title: 'No Moves Left', compact: false }))
+    expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'cards-outline', title: 'No Moves Left' }))
     expect(lastHeaderProps().color).toBeUndefined()
   })
 })

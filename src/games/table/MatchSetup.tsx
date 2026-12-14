@@ -1,15 +1,16 @@
-// A two-player game's part of the shell's setup screen (GameLoadout.options), the same in every one: who's playing, then
-// its rules on a card (Jay, 2026-11-10: "both places"), the same row as in the Settings sheet (components/RuleRows.tsx:
-// the choices in effect, a tap sliding every rule's choices open), writing the same settings, so the two always agree.
-// From 2026-11-08 to 11-10 the setup screen only listed the choices, muted, and a tap on them opened Settings, with
-// nothing saying they were rules or could be changed. Then any seats past the shell's two (Four Crowns, Crazy Eights:
-// games/table/extraSeats.ts), which are who's playing, not rules. With one person this sits over Ready; with two face to
-// face, in the band between them, where it names the game too: everywhere else the shell's header does (titleShown;
-// Jay, 2026-11-21: the name right over the seat buttons read as one of the options).
+// A two-player game's part of the shell's setup screen (GameLoadout.options), the same in every one: its rules on a card
+// (Jay, 2026-11-10: "both places"), the same row as in the Settings sheet (components/RuleRows.tsx: the choices in effect,
+// a tap sliding every rule's choices open), writing the same settings, so the two always agree. From 2026-11-08 to 11-10
+// the setup screen only listed the choices, muted, and a tap on them opened Settings, with nothing saying they were rules
+// or could be changed. Who's playing is the shell's. With one person (and in Four Crowns and Crazy Eights, which keep one
+// page for up to four people: GameDefinition.passedAround) the card heads the shell's list under the game's preview, the
+// Players button follows it, and every person's seat button sits over Ready in the shell's footer, as on every other
+// setup page (Jay, 2026-12-12; from 2026-11-18 the seat buttons came here, over the rules: GameLoadout.placesSeats). With
+// two sharing the screen it sits in the band between them, and face to face it names the game too: everywhere else the
+// shell's header does (titleShown; Jay, 2026-11-21: the name right over the seat buttons read as one of the options).
 
 import { FadingScrollView } from '@rific/auto-paper'
 import type { LoadoutOptionsProps } from '@tastic/shell'
-import { useState } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
@@ -19,60 +20,54 @@ import { RuleRows } from '@/components/RuleRows'
 import { CHROME_FG } from '@/components/theme'
 import { WithSetupHero } from '@/games/shared/SetupHero'
 
-import { RulePickers, type TableRule } from './RulePickers'
-
 /** The rules card's width: the dialogs' 360 (the Settings sheet's rows are that wide), never closer than 16pt to an edge. */
 export const RULES_CARD_MAX_WIDTH = 360
 const RULES_CARD_MARGIN = 16
 
-/** The window height the rest of the setup screen keeps, besides the seat pills (measured, below), when the card would
- * not fit: face to face, both people's seat buttons and Ready, the action band and the title take 360pt (measured on the
- * web build at 375x667), plus 30pt above and below. A shorter window scrolls the card (its edges fade while there's
- * more) rather than push a Ready button off the screen: on a 375x667 phone face to face, Gin Rummy's four rows (264pt)
- * scroll a little, and a rule opened there scrolls on phones up to about 812pt tall. */
-export const RULES_CARD_RESERVED_HEIGHT = 420
-/** The same with one person, who has the whole screen: the header (60), their seat buttons (44), Ready (44), the gaps between
- * (28 and 16) and 30pt above and below. Every game's rules fit opened on a 402x874 phone; a 375x667 one scrolls Gin Rummy's
- * last rule a little. */
-export const RULES_CARD_RESERVED_HEIGHT_ALONE = 260
-/** The least the card is ever given: nearly two rows, its edge fading over the next. Reached only on a 375x667 phone face
- * to face with three seat pills (Four Crowns or Crazy Eights with a CPU in seat 3: the pills wrap one to a row there),
- * where 180 pushed both Ready buttons 19pt off the screen. */
+/** Where two share the screen, the window height the rest of the setup screen keeps when the card would not fit: face to
+ * face, each person's seat button and Ready at their edge (116pt each, the 16 at the edge included), the band's action row,
+ * title and Players button (188) and the gaps between (16), measured on the web build at 375x667 (2026-12-12; 420 before
+ * the Players button joined the band, which then pushed the near Ready button 16pt off the screen), and 12pt to spare at
+ * each edge. A shorter window scrolls the card (its edges fade while there's more) rather than push a Ready button off the
+ * screen. With one person the card never scrolls on its own: the shell's list does, with the card, the Players button and
+ * all. */
+export const RULES_CARD_RESERVED_HEIGHT = 460
+/** The least the card is ever given: nearly two rows, its edge fading over the next. */
 export const RULES_CARD_MIN_HEIGHT = 120
-/** What the shell draws under the options with one person: READY? (44pt) and the 28pt over it. */
-const READY_BELOW = 72
-/** The column's gap, above the seat pills. */
+/** What the shell's one-person list draws after the options: the Players button (56pt) and the 20pt over it. */
+const PLAYERS_ROW = 76
+/** The column's gap. */
 const COLUMN_GAP = 16
 
-export function MatchSetup({ game, title, titleShown, rules, extraSeats, seats, host, accentColor, dark }: LoadoutOptionsProps & { game: string; title: string; rules: GameRule[]; extraSeats?: TableRule[] }) {
+export function MatchSetup({ game, title, titleShown, rules, compact }: LoadoutOptionsProps & { game: string; title: string; rules: GameRule[] }) {
   const window = useWindowDimensions()
-  // Seats 3 and 4 wrap onto a second row on a phone when there are three pills, so their height is measured.
-  const [seatPillsHeight, setSeatPillsHeight] = useState(0)
-  const hasSeatPills = !!extraSeats && extraSeats.length > 0
   const width = Math.min(RULES_CARD_MAX_WIDTH, window.width - 2 * RULES_CARD_MARGIN)
-  // With one person the shell hands over the seat buttons (placesSeats), and there's no second half of the screen to keep
-  const reserved = seats ? RULES_CARD_RESERVED_HEIGHT_ALONE : RULES_CARD_RESERVED_HEIGHT
-  const maxHeight = Math.max(RULES_CARD_MIN_HEIGHT, window.height - reserved - (hasSeatPills ? seatPillsHeight + COLUMN_GAP : 0))
+  // `compact` is the shell's: two or more share the screen. Without it this heads one person's list.
+  const alone = !compact
+  const maxHeight = Math.max(RULES_CARD_MIN_HEIGHT, window.height - RULES_CARD_RESERVED_HEIGHT)
+  const rows = <RuleRows rules={rules} />
   return (
-    // With one person, the game's preview over it all, in what height the screen has left over READY? (SetupHero.tsx)
-    <WithSetupHero game={game} enabled={!!seats} width={width} below={READY_BELOW}>
+    // With one person, the game's preview over it all, in what height the shell's list has left over the card and the
+    // Players button (SetupHero.tsx)
+    <WithSetupHero game={game} enabled={alone} width={width} listAfter={PLAYERS_ROW}>
       <View style={styles.column} testID={`${game}-setup`}>
         {!titleShown && (
           <Text variant='headlineSmall' style={[styles.center, { color: CHROME_FG }]} accessibilityRole='header'>
             {title}
           </Text>
         )}
-        {/* Who's playing comes first (Jay, 2026-11-18): with one person the shell hands the seat buttons over (GameLoadout.placesSeats) */}
-        {seats}
         {rules.length > 0 && (
           // Its row runs to the card's edges (components/cardRows.tsx), so the whole card is the touch target
           <CardWell style={{ width }} testID={`${game}-rules`}>
-            <FadingScrollView style={{ maxHeight }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
-              <RuleRows rules={rules} />
-            </FadingScrollView>
+            {alone ? (
+              rows
+            ) : (
+              <FadingScrollView style={{ maxHeight }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID={`${game}-rules-scroll`}>
+                {rows}
+              </FadingScrollView>
+            )}
           </CardWell>
         )}
-        {hasSeatPills && <RulePickers game={game} rules={extraSeats} host={host} accentColor={accentColor} dark={dark} onLayout={(event) => setSeatPillsHeight(event.nativeEvent.layout.height)} />}
       </View>
     </WithSetupHero>
   )

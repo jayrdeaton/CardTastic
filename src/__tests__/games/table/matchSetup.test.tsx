@@ -3,13 +3,14 @@ import { fireEvent, render, renderHook, screen } from '@testing-library/react-na
 import { Text } from 'react-native'
 
 import { EIGHTS_RULE_KEYS, eightsRuleSettings } from '@/games/crazyeights/ruleSettings'
+import { ginRuleSettings } from '@/games/ginrummy/ruleSettings'
 import { MatchSetup } from '@/games/table/MatchSetup'
 import { useNextRound } from '@/games/table/useNextRound'
 import { DEFAULT_SETTINGS } from '@/redux/settingsSlice'
 
-// A two-player game's setup screen (Jay, 2026-11-10: "both places"): who's playing, then its rules as the same row the
-// Settings sheet has, a tap sliding every rule's choices open right there (2026-11-21). Seats 3 and 4 stay pills, since
-// they're players. The game's name is the shell's header's, but in 2 Player face to face, whose band names it here.
+// A two-player game's setup screen (Jay, 2026-11-10: "both places"): its rules as the same row the Settings sheet has, a tap
+// sliding every rule's choices open right there (2026-11-21). Who's playing is the shell's: with one person every seat button
+// sits over Ready in its footer (2026-12-12), and the card heads its list, which scrolls. The game's name is the shell's header's, but in 2 Player face to face, whose band names it here.
 // And a Rematch takes the rules from Settings as they are when it's pressed (games/table/useNextRound.ts).
 
 const mockDispatch = jest.fn()
@@ -17,12 +18,6 @@ let mockSettings = { ...DEFAULT_SETTINGS }
 
 jest.mock('@tastic/shell', () => ({
   liveplayActions: { setActiveRound: (round: object) => ({ type: 'liveplay/setActiveRound', payload: round }) }
-}))
-jest.mock('@/games/table/RulePickers', () => ({
-  RulePickers: ({ rules }: { rules: { key: string }[] }) => {
-    const { Text: MockText } = jest.requireActual('react-native')
-    return rules.map((rule) => <MockText key={rule.key}>{`seat pill ${rule.key}`}</MockText>)
-  }
 }))
 jest.mock('@/hooks/useSettings', () => ({ useSettings: () => ({ settings: mockSettings, setSettings: jest.fn() }) }))
 jest.mock('react-redux', () => ({ useDispatch: () => mockDispatch }))
@@ -35,11 +30,18 @@ beforeEach(() => {
 })
 
 describe('MatchSetup', () => {
-  it("puts who's playing first: the seat buttons right under the game's name, above its rules", async () => {
+  it("draws no seat buttons, even handed some: they're the shell's footer's", async () => {
     await render(<MatchSetup {...optionsProps} game='crazyeights' title='Crazy Eights' rules={eightsRuleSettings(DEFAULT_SETTINGS, jest.fn())} seats={<Text>Who is playing</Text>} />)
-    const drawn = JSON.stringify(screen.toJSON())
-    expect(drawn.indexOf('Crazy Eights')).toBeLessThan(drawn.indexOf('Who is playing'))
-    expect(drawn.indexOf('Who is playing')).toBeLessThan(drawn.indexOf('Rules'))
+    expect(screen.queryByText('Who is playing')).toBeNull()
+    expect(screen.getByText('Rules')).toBeTruthy()
+  })
+
+  it("lets the shell's list scroll the card with one person, and scrolls it on its own where two share the screen", async () => {
+    const rules = ginRuleSettings(DEFAULT_SETTINGS, jest.fn())
+    await render(<MatchSetup {...optionsProps} compact={false} game='ginrummy' title='Gin Rummy' rules={rules} />)
+    expect(screen.queryByTestId('ginrummy-rules-scroll')).toBeNull()
+    await render(<MatchSetup {...optionsProps} compact game='ginrummy' title='Gin Rummy' rules={rules} />)
+    expect(screen.getByTestId('ginrummy-rules-scroll')).toBeTruthy()
   })
 
   it("leaves the game's name to the shell's header wherever it has one", async () => {
@@ -72,17 +74,11 @@ describe('MatchSetup', () => {
     expect(screen.getByText('War')).toBeTruthy()
     expect(screen.queryByTestId('war-rules')).toBeNull()
   })
-
-  it("keeps seats 3 and 4 on the setup screen as pills, since they're who's playing", async () => {
-    await render(<MatchSetup {...optionsProps} game='crazyeights' title='Crazy Eights' rules={[]} extraSeats={[{ key: 'seat3', icon: 'account', value: 'off', choices: [], onChange: jest.fn() }]} />)
-
-    expect(screen.getByText('seat pill seat3')).toBeTruthy()
-  })
 })
 
 describe('useNextRound', () => {
   it('takes the rules from Settings as they are now, keeps who is playing, and commits that as the round', async () => {
-    const round = { eightsCpu: 'easy' as const, eightsSeat3: 'cpu' as const, eightsSeat4: 'off' as const, eightsDraw: 'untilPlayable' as const, eightsSpecials: 'eights' as const, eightsHand: 'byPlayers' as const }
+    const round = { eightsCpu: 'easy' as const, eightsDraw: 'untilPlayable' as const, eightsSpecials: 'eights' as const, eightsHand: 'byPlayers' as const }
     // Changed in Settings mid-game: a rule, and (not a rule) the CPU's level.
     mockSettings = { ...DEFAULT_SETTINGS, eightsSpecials: 'action', eightsCpu: 'hard' }
     const { result } = await renderHook(() => useNextRound('crazyeights', 'vsCpu', round, EIGHTS_RULE_KEYS))
@@ -90,5 +86,13 @@ describe('useNextRound', () => {
     const next = result.current()
     expect(next).toEqual({ ...round, eightsSpecials: 'action' })
     expect(mockDispatch).toHaveBeenCalledWith({ type: 'liveplay/setActiveRound', payload: { game: 'crazyeights', mode: 'vsCpu', settings: next } })
+  })
+
+  it("keeps a party's seats and the CPUs' for the next match", async () => {
+    const round = { eightsCpu: 'easy' as const, eightsDraw: 'untilPlayable' as const, eightsSpecials: 'eights' as const, eightsHand: 'byPlayers' as const }
+    const { result } = await renderHook(() => useNextRound('crazyeights', 'party', round, EIGHTS_RULE_KEYS, { seats: [1, 2, 3, 4], cpuSeats: [3, 4] }))
+
+    const next = result.current()
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'liveplay/setActiveRound', payload: { game: 'crazyeights', mode: 'party', settings: next, seats: [1, 2, 3, 4], cpuSeats: [3, 4] } })
   })
 })

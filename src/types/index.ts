@@ -4,7 +4,6 @@ import type { GinBonusRule, GinHelp, GinKnockRule, GinTarget } from '@/games/gin
 import type { SlapPenalty } from '@/games/ratslap/engine/types'
 import type { SpeedRefill } from '@/games/speed/engine/types'
 import type { CpuLevel } from '@/games/table/cpuLevel'
-import type { ExtraSeatKind } from '@/games/table/extraSeats'
 import type { TrashWild } from '@/games/trash/engine/types'
 import type { WarDown, WarLength } from '@/games/war/engine/types'
 
@@ -70,20 +69,16 @@ export interface Settings {
   ginBonus: GinBonusRule
   ginHelp: GinHelp
   ginCpu: CpuLevel
-  // Four Crowns: how well its CPUs play (seat 2's and any in seats 3 and 4; games/fourcrowns/engine/cpu.ts), who sits in
-  // seats 3 and 4 (nobody, a person or a CPU; seat 4 only counts while seat 3 is taken; games/table/extraSeats.ts), and
-  // its rules: the deck, what face cards cost, and whether everyone gets a last turn (games/fourcrowns/engine/types.ts).
+  // Four Crowns: how well its CPUs play (every CPU at the table, however many the shell's Players button seats;
+  // games/fourcrowns/engine/cpu.ts), and its rules: the deck, what face cards cost, and whether everyone gets a last turn
+  // (games/fourcrowns/engine/types.ts). Who's playing is the shell's, not a setting (games/table/tablePlayers.ts).
   crownsCpu: CpuLevel
-  crownsSeat3: ExtraSeatKind
-  crownsSeat4: ExtraSeatKind
   crownsDeck: CrownsDeck
   crownsFaces: CrownsFaces
   crownsLastTurns: CrownsLastTurns
-  // Crazy Eights: the same seats and CPU level as Four Crowns, and its rules: what a player does when nothing fits, which
-  // cards do something besides the 8s, and how many cards each starts with (games/crazyeights/engine/types.ts).
+  // Crazy Eights: its CPUs' level, as Four Crowns', and its rules: what a player does when nothing fits, which cards do
+  // something besides the 8s, and how many cards each starts with (games/crazyeights/engine/types.ts).
   eightsCpu: CpuLevel
-  eightsSeat3: ExtraSeatKind
-  eightsSeat4: ExtraSeatKind
   eightsDraw: EightsDrawRule
   eightsSpecials: EightsSpecials
   eightsHand: EightsHandRule

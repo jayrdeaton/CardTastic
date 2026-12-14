@@ -4,7 +4,7 @@
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useCompactDialog, useOverlayCardColors } from '@tastic/hud/chrome'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { useAtComputer, useProfiles, useSeatColors } from '@tastic/shell'
 import { type ReactNode, useEffect, useState } from 'react'
 import { AppState, StyleSheet, View } from 'react-native'
@@ -101,11 +101,10 @@ export interface TableCardContent {
  * each half, each facing its player (face to face, player 2's at the top turned to face them; at a computer, side by side,
  * player 1's on the left, both upright: useFaceToFace). Either person's button goes on. */
 export function TableOverlay({ humans, content, actionLabel, onAction, showBack = true, testID }: { humans: readonly PlayerIndex[]; content: (viewer: PlayerIndex) => TableCardContent; actionLabel: string; onAction: () => void; showBack?: boolean; testID: string }) {
-  const { compact, onLayout } = useCompactDialog()
-  const card = (viewer: PlayerIndex) => <TableOverlayCard viewer={viewer} content={content(viewer)} compact={compact} actionLabel={actionLabel} onAction={onAction} showBack={showBack} testID={testID} />
+  const card = (viewer: PlayerIndex) => <TableOverlayCard viewer={viewer} content={content(viewer)} actionLabel={actionLabel} onAction={onAction} showBack={showBack} testID={testID} />
   const faceToFace = useFaceToFace(humans.length === 2)
   return (
-    <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+    <OverlayBackdrop style={styles.overlay}>
       {humans.length === 2 && faceToFace ? (
         <View style={styles.halves}>
           <View style={[styles.half, styles.flipped]}>{card(2)}</View>
@@ -123,13 +122,13 @@ export function TableOverlay({ humans, content, actionLabel, onAction, showBack 
   )
 }
 
-function TableOverlayCard({ viewer, content, compact, actionLabel, onAction, showBack, testID }: { viewer: PlayerIndex; content: TableCardContent; compact: boolean; actionLabel: string; onAction: () => void; showBack: boolean; testID: string }) {
+function TableOverlayCard({ viewer, content, actionLabel, onAction, showBack, testID }: { viewer: PlayerIndex; content: TableCardContent; actionLabel: string; onAction: () => void; showBack: boolean; testID: string }) {
   const back = useTableBack()
   const { colors } = useAutoPaperTheme()
   const { fg } = useOverlayCardColors()
   return (
     <OverlayCard style={styles.card}>
-      <DialogHeader icon={content.icon} title={content.title} compact={compact} />
+      <DialogHeader icon={content.icon} title={content.title} />
       {content.body ? (
         <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
           {content.body}

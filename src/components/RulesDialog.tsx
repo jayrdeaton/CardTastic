@@ -1,6 +1,6 @@
 import { FadingScrollView, useAutoPaperTheme } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, useCompactDialog } from '@tastic/hud/chrome'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard } from '@tastic/hud/chrome'
 import { useEffect } from 'react'
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Portal, Text } from 'react-native-paper'
@@ -31,7 +31,6 @@ interface RulesDialogProps {
  * (and unlike a confirm), a tap outside the card or Android's back button closes it. */
 export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = true }: RulesDialogProps) {
   const { colors } = useAutoPaperTheme()
-  const { compact, onLayout } = useCompactDialog()
   // The card's cap is a number, never a percentage: the window's height less its safe-area edges and the
   // backdrop's 24pt gutter on each side, so a long list scrolls inside the card instead of running
   // off the screen.
@@ -52,14 +51,14 @@ export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = t
 
   return (
     <Portal>
-      <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+      <OverlayBackdrop style={styles.overlay}>
         <Pressable accessibilityLabel='Close rules' accessibilityRole='button' onPress={onDismiss} style={StyleSheet.absoluteFill} />
         <OverlayCard accessibilityViewIsModal style={[styles.card, { maxHeight }]}>
           {/* The header scrolls away with the rules, as on the Settings sheet, so a long list gets the
             whole card once scrolled; Done stays pinned below, and the rules fade out above it while
             there is more to read (auto-paper's FadingScrollView, the Settings sheet's too). */}
           <FadingScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID='rules-scroll'>
-            <DialogHeader icon='information-outline' title={title} compact={compact} />
+            <DialogHeader icon='information-outline' title={title} />
             <View>
               {rules.map((rule, i) => (
                 <View key={i} style={styles.row}>

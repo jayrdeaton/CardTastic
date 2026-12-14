@@ -1,6 +1,5 @@
 import { renderHook } from '@testing-library/react-native'
 
-import { isAtComputer, realTimeSeatTwo } from '@/games/table/realTimeSeats'
 import { useFaceToFace } from '@/games/table/TableChrome'
 import { games } from '@/pack'
 
@@ -32,60 +31,31 @@ describe('useFaceToFace', () => {
 })
 
 const REAL_TIME = ['ratslap', 'slapjack', 'speed']
+const PASSED_AROUND = ['fourcrowns', 'crazyeights']
 
 describe("the setup screen's seating", () => {
-  it('offers Player in every two-player game on a phone or tablet', () => {
+  it('offers Player in every two-player game', () => {
     const twoPlayer = games.filter((game) => game.seatTwo?.includes('person'))
     expect(twoPlayer.map((game) => game.id)).toEqual([...REAL_TIME, 'war', 'sixcardgolf', 'trash', 'ginrummy', 'fourcrowns', 'crazyeights'])
   })
 
-  it('sits side by side at a computer in every game that offers Player there', () => {
-    for (const game of games.filter((g) => g.seatTwo?.includes('person') && !REAL_TIME.includes(g.id))) expect(game.sideBySideAtComputer).toBe(true)
-  })
-})
-
-// RatSlap, Slapjack and Speed are played in real time, and a computer has one mouse, so two people can't both slap or play
-// at once there: seat 2 is only the CPU (Jay, 2026-11-11). Turn-based and pass-and-play games keep Player.
-describe('the real-time games at a computer', () => {
-  it('offer only the CPU at a computer, and the CPU or a person elsewhere', () => {
-    expect(realTimeSeatTwo(true)).toEqual(['cpu'])
-    expect(realTimeSeatTwo(false)).toEqual(['cpu', 'person'])
+  // RatSlap, Slapjack and Speed are played in real time, and a computer has one mouse, so two people can't both slap or
+  // play at once there: the shell offers only the CPU at a computer (peopleNeedTouch; its loadoutSeats test covers it).
+  it('marks the real-time games as needing a touch screen for two people, and only them', () => {
+    expect(games.filter((game) => game.peopleNeedTouch).map((game) => game.id)).toEqual(REAL_TIME)
   })
 
-  it('read the choice each time, so the setup screen follows the device it runs on', () => {
-    for (const id of REAL_TIME) {
+  // Four Crowns and Crazy Eights hand the phone round: one setup page for up to four, people and CPUs together.
+  it('keeps the passed-around games on one page for up to four, CPUs beside the people', () => {
+    for (const id of PASSED_AROUND) {
       const game = games.find((g) => g.id === id)
-      const getter = game && Object.getOwnPropertyDescriptor(game, 'seatTwo')?.get
-      expect(getter).toBeDefined()
+      expect(game).toMatchObject({ passedAround: true, maxPlayers: 4, partyCpus: true })
+      expect(game?.sideBySideAtComputer).toBeUndefined()
+      expect(game?.sideBySideWhenWide).toBeUndefined()
     }
   })
 
-  it('treat the web without a touch-first screen as a computer, and never a phone or tablet app', () => {
-    const { Platform } = jest.requireActual<typeof import('react-native')>('react-native')
-    const os = Platform.OS
-    const matchMedia = window.matchMedia
-    const touchPoints = Object.getOwnPropertyDescriptor(navigator, 'maxTouchPoints')
-    const setTouch = (points: number, fine: boolean, coarse: boolean) => {
-      Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: points })
-      window.matchMedia = ((query: string) => ({ matches: query === '(pointer: fine)' ? fine : query === '(pointer: coarse)' ? coarse : false })) as typeof window.matchMedia
-    }
-    try {
-      Platform.OS = 'ios'
-      setTouch(0, true, false)
-      expect(isAtComputer()).toBe(false)
-      Platform.OS = 'web'
-      expect(isAtComputer()).toBe(true)
-      setTouch(5, true, false)
-      expect(isAtComputer()).toBe(true)
-      setTouch(5, false, true)
-      expect(isAtComputer()).toBe(false)
-      setTouch(0, false, true)
-      expect(isAtComputer()).toBe(false)
-    } finally {
-      Platform.OS = os
-      window.matchMedia = matchMedia
-      if (touchPoints) Object.defineProperty(navigator, 'maxTouchPoints', touchPoints)
-      else delete (navigator as { maxTouchPoints?: number }).maxTouchPoints
-    }
+  it('sits side by side at a computer in every other game that offers Player there', () => {
+    for (const game of games.filter((g) => g.seatTwo?.includes('person') && !REAL_TIME.includes(g.id) && !PASSED_AROUND.includes(g.id))) expect(game.sideBySideAtComputer).toBe(true)
   })
 })

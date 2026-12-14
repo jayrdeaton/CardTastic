@@ -9,7 +9,6 @@ import { RecordsTab, SolitaireAchievementList, SolitaireStatsSections, statsRese
 import { TableBackground } from '@/components/TableBackground'
 import { CHROME_FG, previewCardBack } from '@/components/theme'
 import { ThemedToaster } from '@/components/ThemedToaster'
-import { useFrameAutoAlign } from '@/components/useFrameAutoAlign'
 import { release } from '@/constants/release'
 import { DEFAULT_SEED_COLOR } from '@/constants/theme'
 import { acesup } from '@/games/acesup/definition'
@@ -46,7 +45,8 @@ import { dailyResumeHref } from '@/stores/daily'
 export const games: readonly PackGameDefinition[] = [klondike, freecell, yukon, canfield, fortythieves, spider, scorpion, pyramid, golf, tripeaks, acesup, ratslap, slapjack, speed, war, sixcardgolf, trash, ginrummy, fourcrowns, crazyeights]
 
 const solitaire = {
-  // Seat 1's color, the theme it makes, and Solitaire's own store keys.
+  // Seat 1's color, the theme it makes, seats 3's and 4's colors (Four Crowns, Crazy Eights), and Solitaire's own store
+  // keys.
   ...storeSource,
   name: 'CardTastic',
   // Home's title and the line under it (HeroTitle).
@@ -65,11 +65,6 @@ const solitaire = {
   // A relaunch into a game goes back to its Daily Deal if that's what was left open.
   resumeHref: dailyResumeHref,
   HeroTitle,
-  // The player button reads GUEST, its menu's row Guest.
-  guestLabel: 'GUEST',
-  nullLabel: 'Guest',
-  // hud measures a turned button against the upright window, so held sideways it can open a menu off the screen.
-  usePickerAlign: useFrameAutoAlign,
   // The game's rules, first in its Settings sheet (above the shell's own rows); Gameplay and Cards under them.
   useSettingsRules,
   SettingsSections,

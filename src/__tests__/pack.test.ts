@@ -20,11 +20,13 @@ describe('the pack', () => {
 
   it('holds every game the stats know, and the store is built from the same ids', () => {
     expect([...SOLITAIRE_ORDER].sort()).toEqual([...SOLITAIRE_GAME_IDS].sort())
-    const storeGames = storeSource.games as readonly { id: string; resumable?: boolean }[]
+    const storeGames = storeSource.games as readonly { id: string; resumable?: boolean; maxPlayers?: number }[]
     expect(storeGames.map((g) => g.id)).toEqual([...SOLITAIRE_GAME_IDS, ...TABLE_GAMES])
     expect(storeGames.map((g) => g.id).sort()).toEqual(games.map((g) => g.id).sort())
     // Each store entry says what its game's definition says about resuming.
     storeGames.forEach((entry) => expect(!!entry.resumable).toBe(!!games.find((g) => g.id === entry.id)?.resumable))
+    // And how many can play: the shell keeps the Players button's count only for a game the store knows takes more than two.
+    storeGames.forEach((entry) => expect(entry.maxPlayers).toBe(games.find((g) => g.id === entry.id)?.maxPlayers))
   })
 
   it.each(SOLITAIRE_ORDER)('%s: resumable, keeps the status bar, with its title, a preview, rules, a play screen and its stats', (id) => {

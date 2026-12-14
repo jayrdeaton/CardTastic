@@ -11,3 +11,7 @@ export const GUEST_PLAYER_ID = 'guest'
 // avoidSeatColorClash moves seat 2 when both seats land on one color. Material Blue 500, the other seat color
 // DuelTastic and PuckTastic use.
 export const SEAT_COLORS = { 1: DEFAULT_SEED_COLOR, 2: '#2196f3' } as const satisfies Record<1 | 2, string>
+
+// Seats 3's and 4's (pack.ts' partySeatColors), at a table for up to four (Four Crowns, Crazy Eights): Material Green 500
+// and Orange 500, the colors those seats had before the shell seated them. A CPU's color is worked out from the people's.
+export const PARTY_SEAT_COLORS = { 3: '#4CAF50', 4: '#FF9800' } as const satisfies Record<3 | 4, string>

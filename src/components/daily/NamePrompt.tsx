@@ -1,6 +1,6 @@
 import { useAutoPaperTheme } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useCompactDialog, useOverlayCardColors } from '@tastic/hud/chrome'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { MAX_PROFILE_NAME_LENGTH } from '@tastic/profile'
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
@@ -26,7 +26,6 @@ export const tagOfName = (name: string) => (Array.from(name.trim())[0] ?? '').to
 export function NamePrompt({ visible, confirmLabel, onDone, onCancel }: NamePromptProps) {
   const { colors } = useAutoPaperTheme()
   const { fg } = useOverlayCardColors()
-  const { compact, onLayout } = useCompactDialog()
   const [name, setName] = useState('')
   const trimmed = name.trim()
 
@@ -51,11 +50,11 @@ export function NamePrompt({ visible, confirmLabel, onDone, onCancel }: NameProm
 
   return (
     <Portal>
-      <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+      <OverlayBackdrop style={styles.overlay}>
         {/* The keyboard comes up with the field: on iOS the card rises above it */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.avoider}>
           <OverlayCard style={styles.card}>
-            <DialogHeader icon='account-plus-outline' title="Who's Playing?" color={colors.primary} compact={compact} />
+            <DialogHeader icon='account-plus-outline' title="Who's Playing?" color={colors.primary} />
             <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
               Daily Deals are played as a profile. Type your name to make one.
             </Text>

@@ -15,8 +15,8 @@ import { useEightsLoadout } from './useEightsLoadout'
 
 export const CRAZY_EIGHTS_TITLE = MATCH_GAME_TITLES.crazyeights
 
-/** Crazy Eights in the pack (pack.ts): match the pile, 8s wild, first out wins, for two to four players. Seat 2 is the
- * shell's (a CPU or a person); seats 3 and 4 and the house rules are picked on its setup screen. With one person and
+/** Crazy Eights in the pack (pack.ts): match the pile, 8s wild, first out wins, for two to four players. Every seat is the
+ * shell's (its Players button: people first, then CPUs); the house rules are picked on its setup screen. With one person and
  * CPUs it's one person's table; with more, the phone is passed, the table drawn for whoever's turn it is and covered
  * while it changes hands. A game isn't saved. */
 export const crazyeights: GameDefinition = {
@@ -25,10 +25,11 @@ export const crazyeights: GameDefinition = {
   blurb: 'Match the pile, 8s are wild, first out wins.',
   reducers: { crazyEightsGuide: crazyEightsGuide.reducer },
   seatTwo: ['cpu', 'person'],
-  // Nobody sits across from anyone (the phone is passed), so in a wide window the setup screen seats them side by side, and at a
-  // computer in any window.
-  sideBySideAtComputer: true,
-  sideBySideWhenWide: true,
+  // Up to four, people and CPUs together, the people first (the shell's Players button). The phone is passed round, so
+  // the setup screen stays one person's page for any count, never halves or quarters (passedAround).
+  maxPlayers: 4,
+  partyCpus: true,
+  passedAround: true,
   useLoadout: useEightsLoadout,
   resumable: false,
   keepStatusBar: false,

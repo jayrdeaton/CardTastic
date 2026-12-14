@@ -4,7 +4,7 @@ import { createReturningPlayerMigrate } from '@tastic/hud/guide'
 import { createPackStore, type PackStoreConfig, type PackStoreSource, type Seat, type ShellState } from '@tastic/shell'
 
 import { playerTheme } from '@/components/theme'
-import { SEAT_COLORS } from '@/constants/player'
+import { PARTY_SEAT_COLORS, SEAT_COLORS } from '@/constants/player'
 import { crazyEightsGuide } from '@/games/crazyeights/guide'
 import { fourCrownsGuide } from '@/games/fourcrowns/guide'
 import { ginRummyGuide } from '@/games/ginrummy/guide'
@@ -26,9 +26,11 @@ import { SOLITAIRE_GAME_IDS } from '@/stores/statsTypes'
 // testUtils/gameInProgressStore.ts.
 
 // The table games' part (each definition, games/<id>/definition.ts, holds its screen, which can't be imported here):
-// each How to Play's seen version. Their results are among Solitaire's own keys (redux/matchStatsSlice.ts), so a
-// player's reset and Reset Stats reach them. Their matches aren't saved.
-const TABLE_GAME_STORES: { id: string; reducers: Record<string, Reducer>; resumable: boolean }[] = [
+// each How to Play's seen version, and how many can play (the shell mounts its `party` key, the Players button's count
+// of people, only for a game with a maxPlayers; pack.test.ts checks each against its definition). Their results are
+// among Solitaire's own keys (redux/matchStatsSlice.ts), so a player's reset and Reset Stats reach them. Their matches
+// aren't saved.
+const TABLE_GAME_STORES: { id: string; reducers: Record<string, Reducer>; resumable: boolean; maxPlayers?: 4 }[] = [
   { id: 'ratslap', reducers: { ratslapGuide: ratslapGuide.reducer }, resumable: false },
   { id: 'slapjack', reducers: { slapjackGuide: slapjackGuide.reducer }, resumable: false },
   { id: 'speed', reducers: { speedGuide: speedGuide.reducer }, resumable: false },
@@ -36,12 +38,14 @@ const TABLE_GAME_STORES: { id: string; reducers: Record<string, Reducer>; resuma
   { id: 'sixcardgolf', reducers: { sixCardGolfGuide: sixCardGolfGuide.reducer }, resumable: false },
   { id: 'trash', reducers: { trashGuide: trashGuide.reducer }, resumable: false },
   { id: 'ginrummy', reducers: { ginRummyGuide: ginRummyGuide.reducer }, resumable: false },
-  { id: 'fourcrowns', reducers: { fourCrownsGuide: fourCrownsGuide.reducer }, resumable: false },
-  { id: 'crazyeights', reducers: { crazyEightsGuide: crazyEightsGuide.reducer }, resumable: false }
+  { id: 'fourcrowns', reducers: { fourCrownsGuide: fourCrownsGuide.reducer }, resumable: false, maxPlayers: 4 },
+  { id: 'crazyeights', reducers: { crazyEightsGuide: crazyEightsGuide.reducer }, resumable: false, maxPlayers: 4 }
 ]
 
 export const storeSource = {
   seatColors: SEAT_COLORS,
+  // Seats 3's and 4's at a table for up to four (Four Crowns, Crazy Eights), in place of the shell's green and yellow.
+  partySeatColors: PARTY_SEAT_COLORS,
   // A fresh install starts on the theme seat 1's color makes, the one ProfileThemeSync keeps it on.
   seatTheme: (colors: Record<Seat, string>, dark: boolean) => playerTheme(colors[1], dark),
   // Solitaire's own keys (redux/packReducers.ts).

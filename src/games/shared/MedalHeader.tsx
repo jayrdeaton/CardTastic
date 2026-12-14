@@ -22,9 +22,8 @@ export const MEDAL_METALS: Record<ParMedal, string> = {
 const SHADOW_OFFSET = 2
 const SHADOW = 'rgba(0, 0, 0, 0.45)'
 
-// DialogHeader's own sizes (@tastic/hud), so this header sits exactly where every other dialog's does.
-const ICON_SIZE = 64
-const COMPACT_ICON_SIZE = 32
+// DialogHeader's own icon size (@tastic/hud), so this header sits exactly where every other dialog's does.
+const ICON_SIZE = 32
 
 /** Hidden from screen readers: the copies of a glyph that only draw it (the header carries the label). */
 const DECORATIVE = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const
@@ -58,21 +57,20 @@ function MetalGlyph({ metal, render }: { metal: string; render: (style: TextStyl
 }
 
 /**
- * The win card's header: hud's DialogHeader (the trophy over the title, side by side when `compact`), with both in the metal of
+ * The win card's header: hud's DialogHeader (the trophy beside the title, its one form since hud 0.44), with both in the metal of
  * the medal the score earned (parMedal) instead of a flat color. DialogHeader takes one flat color for both, so this draws the
  * same layout itself.
  */
-export function MedalHeader({ medal, title, compact }: { medal: ParMedal; title: string; compact: boolean }) {
+export function MedalHeader({ medal, title }: { medal: ParMedal; title: string }) {
   const metal = MEDAL_METALS[medal]
-  const iconSize = compact ? COMPACT_ICON_SIZE : ICON_SIZE
   return (
-    <View style={compact ? styles.compact : styles.full} accessible accessibilityRole='header' accessibilityLabel={title} testID={`medal-header-${medal}`}>
-      <MetalGlyph metal={metal} render={(style) => <MaterialCommunityIcons name='trophy' size={iconSize} style={[{ lineHeight: iconSize }, style]} />} />
-      <View style={compact && styles.titleCompact}>
+    <View style={styles.header} accessible accessibilityRole='header' accessibilityLabel={title} testID={`medal-header-${medal}`}>
+      <MetalGlyph metal={metal} render={(style) => <MaterialCommunityIcons name='trophy' size={ICON_SIZE} style={[{ lineHeight: ICON_SIZE }, style]} />} />
+      <View style={styles.titleBox}>
         <MetalGlyph
           metal={metal}
           render={(style) => (
-            <Text variant={compact ? 'headlineSmall' : 'headlineLarge'} style={[styles.title, style]}>
+            <Text variant='headlineSmall' style={[styles.title, style]}>
               {title}
             </Text>
           )}
@@ -83,17 +81,12 @@ export function MedalHeader({ medal, title, compact }: { medal: ParMedal; title:
 }
 
 const styles = StyleSheet.create({
-  compact: {
+  header: {
     alignItems: 'center',
     alignSelf: 'stretch',
     flexDirection: 'row',
     gap: 12,
     justifyContent: 'center'
-  },
-  full: {
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    gap: 16
   },
   shadow: {
     left: 0,
@@ -106,7 +99,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center'
   },
-  titleCompact: {
+  titleBox: {
     flexShrink: 1
   }
 })

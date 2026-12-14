@@ -8,7 +8,6 @@
 // the whole time it's on the table (games/table/TableCards.tsx), so a card visibly goes from the stock to a hand to the
 // discard.
 
-import { useAutoPaperTheme } from '@rific/auto-paper'
 import { useKeepAwake } from '@rific/core'
 import { type AnyCard, CardSizeProvider } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
@@ -25,14 +24,14 @@ import { CHROME_FG, CHROME_FG_MUTED } from '@/components/theme'
 import { useCardSoundEffects } from '@/components/useCardSounds'
 import { PipFireworks } from '@/components/winning/PipFireworks'
 import { type CpuLevel } from '@/games/table/cpuLevel'
-import { type TablePlayer, tablePlayers } from '@/games/table/extraSeats'
 import { cardTilt, type Pose } from '@/games/table/geometry'
 import { ActionRow, cardName, type HandAction, type HandGroup, handRowPoses, HandSuitMarks, type MeldLine, MeldLines, suitMarkSpots } from '@/games/table/HandRow'
 import { PassCover } from '@/games/table/PassCover'
 import { VS_CPU_HUMANS } from '@/games/table/players'
 import { QuitMatchDialog, useQuitMatch } from '@/games/table/QuitMatch'
 import { type TableCardSpec } from '@/games/table/TableCards'
-import { SeatBadge, type TableCardContent, TableOverlay, useAppActive, useTableSeats } from '@/games/table/TableChrome'
+import { SeatBadge, type TableCardContent, TableOverlay, useAppActive } from '@/games/table/TableChrome'
+import { type TablePlayer, useTablePlayers } from '@/games/table/tablePlayers'
 import { type TableLabel, type TableTarget, TableView } from '@/games/table/TableView'
 import { useNextRound } from '@/games/table/useNextRound'
 import { useSettled, useTableSize } from '@/games/table/useTable'
@@ -64,20 +63,18 @@ export function FourCrownsScreen() {
   useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
-  const { dark } = useAutoPaperTheme()
   const { width, height, onLayout } = useTableSize()
   const insets = useSafeAreaInsets()
   const reduceMotion = useMotionReduced()
   const { playCardSound, hapticCard } = useCardSoundEffects()
 
-  // The round the setup screen committed (seat 2, seats 3 and 4, the CPUs' level, the rules); a direct link plays the
-  // player's own settings, seat 2 the CPU.
-  const { mode, settings: round } = useActiveRound<CrownsRoundSettings>('fourcrowns', { crownsCpu: settings.crownsCpu, crownsSeat3: settings.crownsSeat3, crownsSeat4: settings.crownsSeat4, crownsDeck: settings.crownsDeck, crownsFaces: settings.crownsFaces, crownsLastTurns: settings.crownsLastTurns })
-  const seat2Person = mode === 'twoPlayer'
-  const { seats, statsIds } = useTableSeats(seat2Person)
-  const players = useMemo(() => tablePlayers(seats, seat2Person, round.crownsSeat3, round.crownsSeat4, dark), [seats, seat2Person, round.crownsSeat3, round.crownsSeat4, dark])
+  // The round the setup screen committed (who's playing, people first and then the CPUs, the CPUs' level, the rules); a
+  // direct link plays the player's own settings against the CPU.
+  const active = useActiveRound<CrownsRoundSettings>('fourcrowns', { crownsCpu: settings.crownsCpu, crownsDeck: settings.crownsDeck, crownsFaces: settings.crownsFaces, crownsLastTurns: settings.crownsLastTurns }, true)
+  const { mode, settings: round } = active
+  const players = useTablePlayers(active)
   const rules = useMemo(() => crownsRules(round), [round])
-  const nextRound = useNextRound('fourcrowns', mode, round, CROWNS_RULE_KEYS)
+  const nextRound = useNextRound('fourcrowns', mode, round, CROWNS_RULE_KEYS, active)
   const cpus = useMemo(() => players.map((player): CpuLevel | null => (player.kind === 'cpu' ? round.crownsCpu : null)), [players, round.crownsCpu])
   const people = players.flatMap((player, i) => (player.kind === 'person' ? [i] : []))
   const passAndPlay = people.length > 1
@@ -97,11 +94,13 @@ export function FourCrownsScreen() {
         const winners = next.winners ?? []
         const seat = (i: number, player: string | null): MatchSeatResult => ({ player, outcome: winners.includes(i) ? (winners.length > 1 ? 'tied' : 'won') : 'lost', counts: { outs: next.outs[i] }, lows: { bestTotal: next.totals[i] } })
         // Against CPUs alone it's a match against the CPU at their level; with another person at the table, against people.
+        // Every person's seat is recorded, for whoever sat there.
         const cpuOnly = players.slice(1).every((player) => player.kind === 'cpu')
-        dispatch(matchStatsActions.recordMatch({ game: 'fourcrowns', cpu: cpuOnly ? round.crownsCpu : null, seats: seat2Person ? [seat(0, statsIds[1]), seat(1, statsIds[2])] : [seat(0, statsIds[1])] }))
+        const seats = players.flatMap((player, i) => (player.kind === 'person' ? [seat(i, player.statsId)] : []))
+        dispatch(matchStatsActions.recordMatch({ game: 'fourcrowns', cpu: cpuOnly ? round.crownsCpu : null, seats }))
       }
     },
-    [playCardSound, players, dispatch, round.crownsCpu, seat2Person, statsIds]
+    [playCardSound, players, dispatch, round.crownsCpu]
   )
 
   const dealMs = useCallback((current: CrownsState) => (reduceMotion ? 0 : dealCount(current) * dealStagger(current) + MOVE_MS + 100), [reduceMotion])

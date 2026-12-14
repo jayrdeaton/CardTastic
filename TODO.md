@@ -241,3 +241,7 @@ All eight approved as recommended (Jay, 2026-10-29), with one addition to 1: the
 6. **Skia kept out by a hud `/lobby` entry**, so no pack changes an import. Recommended over a `@tastic/shell/loadout` entry the packs would import their loadout route from.
 7. **The old web addresses** (`/solitaire/klondike`, `/solitaire/achievements`): let them go. Recommended: the hub and the store link to `/solitaire/`, and redirects would be twelve route files for links few people have.
 8. **The status bar in a game held upright: keep it** (`keepStatusBar`), as today. Recommended.
+
+## Guest stats, upstream in every game (planned 2026-12-13)
+
+Jay, 2026-12-13: "abstract that upstream and do it in every game", of the Stats screen's Guest entry, which only CardTastic has. The plan is in `../React-Native-Game-Shell/.claude/CLAUDE.md`, "Guest stats in every game": the shell keeps a guest's stats for every game and `guestStats` goes. Here: Its own guest stats (`stores/gameStats.tsx`, `GUEST_PLAYER_ID`) move onto the shell's, and `guestStats` leaves `src/pack.ts`. Not in the 2026-12 release round. Jay's call when it's built: one Guest entry for every guest at a table, or one per seat.

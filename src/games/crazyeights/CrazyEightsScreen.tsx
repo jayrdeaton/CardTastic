@@ -26,14 +26,14 @@ import { CHROME_FG, CHROME_FG_MUTED, useTableColors } from '@/components/theme'
 import { useCardSoundEffects } from '@/components/useCardSounds'
 import { PipFireworks } from '@/components/winning/PipFireworks'
 import { type CpuLevel } from '@/games/table/cpuLevel'
-import { type TablePlayer, tablePlayers } from '@/games/table/extraSeats'
 import { cardTilt, type Pose } from '@/games/table/geometry'
 import { cardName, HandSuitMarks, suitMarkSpots } from '@/games/table/HandRow'
 import { PassCover } from '@/games/table/PassCover'
 import { VS_CPU_HUMANS } from '@/games/table/players'
 import { QuitMatchDialog, useQuitMatch } from '@/games/table/QuitMatch'
 import { type TableCardSpec } from '@/games/table/TableCards'
-import { SeatBadge, type TableCardContent, TableOverlay, useAppActive, useTableSeats } from '@/games/table/TableChrome'
+import { SeatBadge, type TableCardContent, TableOverlay, useAppActive } from '@/games/table/TableChrome'
+import { type TablePlayer, useTablePlayers } from '@/games/table/tablePlayers'
 import { type TableLabel, type TableTarget, TableView } from '@/games/table/TableView'
 import { useNextRound } from '@/games/table/useNextRound'
 import { useSettled, useTableSize } from '@/games/table/useTable'
@@ -65,20 +65,18 @@ export function CrazyEightsScreen() {
   useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
-  const { dark } = useAutoPaperTheme()
   const { width, height, onLayout } = useTableSize()
   const insets = useSafeAreaInsets()
   const reduceMotion = useMotionReduced()
   const { playCardSound, playInvalidSound, hapticCard, hapticInvalid } = useCardSoundEffects()
 
-  // The game the setup screen committed (seat 2, seats 3 and 4, the CPUs' level, the rules); a direct link plays the
-  // player's own settings, seat 2 the CPU.
-  const { mode, settings: round } = useActiveRound<EightsRoundSettings>('crazyeights', { eightsCpu: settings.eightsCpu, eightsSeat3: settings.eightsSeat3, eightsSeat4: settings.eightsSeat4, eightsDraw: settings.eightsDraw, eightsSpecials: settings.eightsSpecials, eightsHand: settings.eightsHand })
-  const seat2Person = mode === 'twoPlayer'
-  const { seats, statsIds } = useTableSeats(seat2Person)
-  const players = useMemo(() => tablePlayers(seats, seat2Person, round.eightsSeat3, round.eightsSeat4, dark), [seats, seat2Person, round.eightsSeat3, round.eightsSeat4, dark])
+  // The game the setup screen committed (who's playing, people first and then the CPUs, the CPUs' level, the rules); a
+  // direct link plays the player's own settings against the CPU.
+  const active = useActiveRound<EightsRoundSettings>('crazyeights', { eightsCpu: settings.eightsCpu, eightsDraw: settings.eightsDraw, eightsSpecials: settings.eightsSpecials, eightsHand: settings.eightsHand }, true)
+  const { mode, settings: round } = active
+  const players = useTablePlayers(active)
   const rules = useMemo(() => eightsRules(round), [round])
-  const nextRound = useNextRound('crazyeights', mode, round, EIGHTS_RULE_KEYS)
+  const nextRound = useNextRound('crazyeights', mode, round, EIGHTS_RULE_KEYS, active)
   const cpus = useMemo(() => players.map((player): CpuLevel | null => (player.kind === 'cpu' ? round.eightsCpu : null)), [players, round.eightsCpu])
   const passAndPlay = players.filter((player) => player.kind === 'person').length > 1
 
@@ -100,11 +98,13 @@ export function CrazyEightsScreen() {
         const eights = (i: number) => next.turns.filter((turn) => turn.player === i && turn.played?.rank === 8).length
         const seat = (i: number, player: string | null): MatchSeatResult => ({ player, outcome: winners.includes(i) ? (winners.length > 1 ? 'tied' : 'won') : 'lost', counts: { eights: eights(i) } })
         // Against CPUs alone it's a game against the CPU at their level; with another person at the table, against people.
+        // Every person's seat is recorded, for whoever sat there.
         const cpuOnly = players.slice(1).every((player) => player.kind === 'cpu')
-        dispatch(matchStatsActions.recordMatch({ game: 'crazyeights', cpu: cpuOnly ? round.eightsCpu : null, seats: seat2Person ? [seat(0, statsIds[1]), seat(1, statsIds[2])] : [seat(0, statsIds[1])] }))
+        const seats = players.flatMap((player, i) => (player.kind === 'person' ? [seat(i, player.statsId)] : []))
+        dispatch(matchStatsActions.recordMatch({ game: 'crazyeights', cpu: cpuOnly ? round.eightsCpu : null, seats }))
       }
     },
-    [playCardSound, players, dispatch, round.eightsCpu, seat2Person, statsIds]
+    [playCardSound, players, dispatch, round.eightsCpu]
   )
 
   const dealMs = useCallback((current: EightsState) => (reduceMotion ? 0 : dealCount(current) * DEAL_STAGGER_MS + MOVE_MS + 100), [reduceMotion])

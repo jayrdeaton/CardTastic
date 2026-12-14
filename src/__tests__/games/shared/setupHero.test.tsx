@@ -25,13 +25,19 @@ jest.mock('@tastic/shell', () => {
   }
 })
 
+// The shell's one-person list (its popover bounds), measured at this height; none outside a list
+let mockListHeight: number | null = null
+jest.mock('@tastic/hud/chrome', () => ({
+  usePopoverBounds: () => (mockListHeight === null ? undefined : { current: { measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => callback(0, 68, 375, mockListHeight ?? 0) } })
+}))
+
 const styleOf = (testID: string) => Object.assign({}, ...([screen.getByTestId(testID).props.style].flat(Infinity) as object[])) as { width?: number; height?: number; backgroundColor?: string }
 const heroHeight = () => styleOf('klondike-hero').height as number
 
 // The content as laid out: the test hands it a height
-async function show(contentHeight: number, props: { enabled?: boolean; below?: number } = {}) {
+async function show(contentHeight: number, props: { enabled?: boolean; below?: number; listAfter?: number } = {}) {
   await render(
-    <WithSetupHero game='klondike' enabled={props.enabled ?? true} width={343} below={props.below}>
+    <WithSetupHero game='klondike' enabled={props.enabled ?? true} width={343} below={props.below} listAfter={props.listAfter}>
       <View testID='content'>
         <Text>content</Text>
       </View>
@@ -42,6 +48,7 @@ async function show(contentHeight: number, props: { enabled?: boolean; below?: n
 
 beforeEach(() => {
   mockWindow = { width: 375, height: 812 }
+  mockListHeight = null
 })
 
 describe('the setup screen hero', () => {
@@ -75,6 +82,18 @@ describe('the setup screen hero', () => {
 
   it('leaves room for what the shell draws under the content (READY?)', async () => {
     await show(560, { below: 72 })
+    expect(screen.queryByTestId('klondike-hero')).toBeNull()
+  })
+
+  // A two-player game's setup (2026-12-12): the seat buttons and Ready are the shell's footer, so the room is the list's
+  it("fits in the shell's list, less what the list draws after the content, where it sits in one", async () => {
+    // 600 list - 32 padding - 76 Players button - 24 gap - 300 content = 168
+    mockListHeight = 600
+    await show(300, { listAfter: 76 })
+    expect(heroHeight()).toBe(168)
+    // A footer grown with more people's seat buttons leaves the list less
+    mockListHeight = 500
+    await show(300, { listAfter: 76 })
     expect(screen.queryByTestId('klondike-hero')).toBeNull()
   })
 

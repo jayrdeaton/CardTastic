@@ -16,7 +16,7 @@ import { useCrownsLoadout } from './useCrownsLoadout'
 export const FOUR_CROWNS_TITLE = MATCH_GAME_TITLES.fourcrowns
 
 /** Four Crowns in the pack (pack.ts): the family's rummy with a wild that changes every round, for two to four players.
- * Seat 2 is the shell's (a CPU or a person); seats 3 and 4 are picked on its setup screen. With one person and CPUs it's
+ * Every seat is the shell's (its Players button: people first, then CPUs). With one person and CPUs it's
  * one person's table; with more, the phone is passed, the table drawn for whoever's turn it is and covered while it
  * changes hands. A match isn't saved. */
 export const fourcrowns: GameDefinition = {
@@ -25,10 +25,11 @@ export const fourcrowns: GameDefinition = {
   blurb: 'Rummy where the wild changes every round.',
   reducers: { fourCrownsGuide: fourCrownsGuide.reducer },
   seatTwo: ['cpu', 'person'],
-  // Nobody sits across from anyone (the phone is passed), so in a wide window the setup screen seats them side by side, and at a
-  // computer in any window.
-  sideBySideAtComputer: true,
-  sideBySideWhenWide: true,
+  // Up to four, people and CPUs together, the people first (the shell's Players button). The phone is passed round, so
+  // the setup screen stays one person's page for any count, never halves or quarters (passedAround).
+  maxPlayers: 4,
+  partyCpus: true,
+  passedAround: true,
   useLoadout: useCrownsLoadout,
   resumable: false,
   keepStatusBar: false,

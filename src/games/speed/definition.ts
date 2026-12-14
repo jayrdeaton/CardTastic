@@ -4,7 +4,6 @@ import { createElement } from 'react'
 import { RulesDialog } from '@/components/RulesDialog'
 import { SPEED_RULES } from '@/constants/gameRules'
 import { MATCH_GAME_TITLES } from '@/games/matchGameTitles'
-import { realTimeSeatTwo } from '@/games/table/realTimeSeats'
 import type { RootState } from '@/redux/store'
 
 import { SPEED_GUIDE_VERSION, speedGuide } from './guide'
@@ -23,11 +22,10 @@ export const speed: GameDefinition = {
   title: SPEED_TITLE,
   blurb: 'No turns. One up or down, fast.',
   reducers: { speedGuide: speedGuide.reducer },
-  // The CPU or a person on a phone or tablet, face to face; only the CPU at a computer, whose one mouse can't take two
-  // people's taps at the same moment (realTimeSeatTwo).
-  get seatTwo() {
-    return realTimeSeatTwo()
-  },
+  // The CPU or a person on a phone or tablet, face to face. Its people slap or play at the same moment, which takes a touch
+  // screen, so at a computer (one mouse) the shell offers only the CPU, with 2 people faded in the Players menu.
+  seatTwo: ['cpu', 'person'],
+  peopleNeedTouch: true,
   useLoadout: useSpeedLoadout,
   resumable: false,
   keepStatusBar: false,

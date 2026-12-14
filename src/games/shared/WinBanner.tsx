@@ -1,6 +1,6 @@
 import { useAutoPaperTheme } from '@rific/auto-paper'
 import { Button } from '@rific/feedback-press'
-import { overlayActionStyles, OverlayBackdrop, OverlayCard, useCompactDialog, useOverlayCardColors } from '@tastic/hud/chrome'
+import { overlayActionStyles, OverlayBackdrop, OverlayCard, useOverlayCardColors } from '@tastic/hud/chrome'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -33,7 +33,6 @@ export interface WinBannerProps {
 export function WinBanner({ elapsedSeconds, moves, score, variant, onNewGame }: WinBannerProps) {
   const { colors } = useAutoPaperTheme()
   const { fg, fgMuted } = useOverlayCardColors()
-  const { compact, onLayout } = useCompactDialog()
   // A Daily Deal's win: where it stands today, and its board in place of another game
   const [daily] = useState(activeDailyScope)
   // The player's par as it stood just before this win (useGameStats' lastWin: their recent wins hold this one by now),
@@ -64,10 +63,10 @@ export function WinBanner({ elapsedSeconds, moves, score, variant, onNewGame }: 
   return (
     // The backdrop takes every touch, so nothing behind the dialog (the board, the footer) can be played.
     // GameChrome's Home and Settings stay live: they're portaled above this backdrop.
-    <OverlayBackdrop style={styles.overlay} onLayout={onLayout}>
+    <OverlayBackdrop style={styles.overlay}>
       <OverlayCard style={styles.card}>
         {/* The trophy and "You Won!" in the metal of the medal the score earned against the player's par (playerParMedal). */}
-        <MedalHeader medal={playerParMedal(score, par)} title='You Won!' compact={compact} />
+        <MedalHeader medal={playerParMedal(score, par)} title='You Won!' />
         <View style={styles.statRow}>
           {stats.map(({ label, value, par: parValue }) => (
             <View key={label} style={styles.stat}>
