@@ -1,12 +1,12 @@
 import { type AnyCard, CARD_ASPECT, isJoker } from '@tastic/cards'
-import { Image, StyleSheet, View, type ViewStyle } from 'react-native'
+import { Image, PixelRatio, StyleSheet, View, type ViewStyle } from 'react-native'
 import { useTheme } from 'react-native-paper'
 
 import { useSettings } from '@/hooks/useSettings'
 import { usePlayer } from '@/stores/profiles'
 
 import { CardBackArt } from './CardBackArt'
-import { CARD_FACE_BITMAPS } from './cardFaceBitmaps'
+import { CARD_FACE_BITMAPS, SMALL_CARD_FACE_BITMAPS, SMALL_CARD_FACE_PIXEL_WIDTH } from './cardFaceBitmaps'
 import { NO_IMAGE_FADE } from './imageFade'
 import { cardRadiusForWidth, useTableColors } from './theme'
 
@@ -32,12 +32,15 @@ export function PreviewCards({ cards, width }: { cards: readonly PreviewCard[]; 
   const height = width / CARD_ASPECT
   const borderRadius = cardRadiusForWidth(width)
   const size = { borderRadius, height, width }
-  const faces = CARD_FACE_BITMAPS[settings.cardStyle][settings.invertDarkModeColors && dark ? 'invert' : 'normal']
+  const variant = settings.invertDarkModeColors && dark ? 'invert' : 'normal'
+  const faces = CARD_FACE_BITMAPS[settings.cardStyle][variant]
+  // Home's rows draw these cards 15-25pt wide: a small copy where there is one (see SMALL_CARD_FACE_BITMAPS).
+  const small = variant === 'normal' && smallFaces(width) ? SMALL_CARD_FACE_BITMAPS[settings.cardStyle] : undefined
   // Keyed by place: a preview's cards never change, and a slap game's decks show one face-down card several times.
   return cards.map(({ card, style }, i) =>
     card.faceUp && !isJoker(card) ? (
       <View key={i} style={[styles.card, { backgroundColor: colors.cardFace }, size, style]}>
-        <Image source={faces[card.suit][card.rank - 1]} style={size} resizeMode='stretch' fadeDuration={NO_IMAGE_FADE} />
+        <Image source={small?.[card.suit]?.[card.rank] ?? faces[card.suit][card.rank - 1]} style={size} resizeMode='stretch' fadeDuration={NO_IMAGE_FADE} />
       </View>
     ) : (
       <View key={i} style={[styles.card, size, style]}>
@@ -47,6 +50,11 @@ export function PreviewCards({ cards, width }: { cards: readonly PreviewCard[]; 
       </View>
     )
   )
+}
+
+/** Whether a card this many points wide draws a small face: no more pixels across than the small faces have. */
+export function smallFaces(width: number): boolean {
+  return width * PixelRatio.get() <= SMALL_CARD_FACE_PIXEL_WIDTH
 }
 
 const styles = StyleSheet.create({

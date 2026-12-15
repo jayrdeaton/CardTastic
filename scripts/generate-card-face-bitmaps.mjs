@@ -53,6 +53,11 @@ const SCALE = 1
 const STRIDE_X = CARD_W + 8
 const STRIDE_Y = Math.ceil(CARD_H) + 8
 const COLS = 13
+// Home's Two Player tiles draw single cards (PreviewCards) 15-25pt wide in a row, so each card they show also gets a face
+// a third of CARD_W wide, scaled down from it (see PREVIEW_ROW_SCALE for why scaled and not drawn small). Only those cards
+// (twoPlayerPreviewCards.ts) and only the normal ink: EAS takes at most 1000 assets per platform in one update, and the
+// whole deck in every style and ink is 392 more. Dark mode with Invert Dark Mode Colors on keeps the full faces.
+const SMALL_CARD_W = CARD_W / 3
 
 // Home's game previews (GamePreview.tsx): each game's face-up cards on a transparent canvas, drawn by the same
 // CardFace, laid out by the game's own previewLayout.ts. The backs stay live SVG underneath (they carry the profile's
@@ -75,6 +80,7 @@ function bundleFaces() {
 import { AppRegistry } from 'react-native'
 import { darkColors, lightColors } from '${path.join(ROOT, 'src', 'components', 'palettes')}'
 export * from '${path.join(ROOT, 'src', 'components', 'previewCanvas')}'
+export { TWO_PLAYER_PREVIEW_CARDS } from '${path.join(ROOT, 'src', 'components', 'twoPlayerPreviewCards')}'
 ${PREVIEW_GAMES.map((g) => `export { build${PREVIEW_BUILDERS[g]}Preview } from '${path.join(ROOT, 'src', 'games', g, 'previewLayout')}'`).join('\n')}
 export { AppRegistry, CardFace, darkColors, lightColors }
 `
@@ -199,7 +205,7 @@ function downscale(rgba, sw, sh, w, h) {
   return result
 }
 
-// A copy of each shot scaled down by `factor`, tagged `size` (see PREVIEW_ROW_SCALE).
+// A copy of each shot scaled down by `factor`, tagged `size` (see PREVIEW_ROW_SCALE and SMALL_CARD_W).
 function scaledShots(shots, factor, size) {
   return shots.map((shot) => {
     const decoded = UPNG.decode(shot.png)
@@ -236,11 +242,14 @@ function writePngs(shots, dir, nameFor) {
 }
 
 function write(shots) {
-  const { names, files, bytes } = writePngs(shots, OUT_DIR, (shot) => `${shot.style}-${shot.variant}-${shot.suit}-${shot.rank}.png`)
+  const { names, files, bytes } = writePngs(shots, OUT_DIR, (shot) => `${shot.style}-${shot.variant}-${shot.suit}-${shot.rank}${shot.size === 'small' ? '-small' : ''}.png`)
   const refs = {}
+  const small = {}
   shots.forEach((shot, i) => {
-    ;(((refs[shot.style] ??= {})[shot.variant] ??= {})[shot.suit] ??= [])[shot.rank - 1] = names[i]
+    if (shot.size === 'small') ((small[shot.style] ??= {})[shot.suit] ??= {})[shot.rank] = names[i]
+    else (((refs[shot.style] ??= {})[shot.variant] ??= {})[shot.suit] ??= [])[shot.rank - 1] = names[i]
   })
+  const smallLines = STYLES.map((style) => `  ${style}: {\n${SUITS.filter((suit) => small[style]?.[suit]).map((suit) => `    ${suit}: {\n${Object.entries(small[style][suit]).map(([rank, name]) => `      ${rank}: require('../../assets/cardFaces/${name}')`).join(',\n')}\n    }`).join(',\n')}\n  }`)
 
   const lines = STYLES.map(
     (style) =>
@@ -263,6 +272,17 @@ export type CardFaceVariant = 'normal' | 'invert'
  * (CARD_WIDTH_MAX, 96pt, at 3x) - indexed [style][variant][suit][rank - 1]. See the generator's header for how. */
 export const CARD_FACE_BITMAPS: Record<CardFaceStyle, Record<CardFaceVariant, Record<Suit, ImageSourcePropType[]>>> = {
 ${lines.join(',\n')}
+}
+
+/** How many pixels wide SMALL_CARD_FACE_BITMAPS are: a card no wider than this on screen, in pixels, may draw them. */
+export const SMALL_CARD_FACE_PIXEL_WIDTH = ${SMALL_CARD_W}
+
+/** The faces of the cards Home's Two Player tiles show (twoPlayerPreviewCards.ts), normal ink only, scaled down to
+ * ${SMALL_CARD_W}px wide - indexed [style][suit][rank]. PreviewCards draws them in Home's rows, where a card is 15-25pt wide:
+ * iOS decodes a bundled image whole the first time it is drawn, on the main thread, so each of those cards decoded nine
+ * times the pixels it shows. See the generator's header. */
+export const SMALL_CARD_FACE_BITMAPS: Record<CardFaceStyle, Partial<Record<Suit, Partial<Record<number, ImageSourcePropType>>>>> = {
+${smallLines.join(',\n')}
 }
 `
   )
@@ -306,9 +326,12 @@ ${linesFor('row').join(',\n')}
   return { files, bytes }
 }
 
-const pages = buildPages(bundleFaces())
+const mod = bundleFaces()
+const pages = buildPages(mod)
 const shots = await capture(WORK_DIR, pages)
-const faces = write(shots.filter((shot) => shot.kind === 'face'))
+const faceShots = shots.filter((shot) => shot.kind === 'face')
+const shownSmall = faceShots.filter((shot) => shot.variant === 'normal' && mod.TWO_PLAYER_PREVIEW_CARDS[shot.suit].includes(shot.rank))
+const faces = write([...faceShots, ...scaledShots(shownSmall, SMALL_CARD_W / CARD_W, 'small')])
 const previewShots = shots.filter((shot) => shot.kind === 'preview')
 const previews = writePreviews([...previewShots, ...scaledShots(previewShots, PREVIEW_ROW_SCALE / PREVIEW_SCALE, 'row')])
 fs.rmSync(WORK_DIR, { recursive: true, force: true })

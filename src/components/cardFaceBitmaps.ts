@@ -67,3 +67,169 @@ export const CARD_FACE_BITMAPS: Record<CardFaceStyle, Record<CardFaceVariant, Re
     }
   }
 }
+
+/** How many pixels wide SMALL_CARD_FACE_BITMAPS are: a card no wider than this on screen, in pixels, may draw them. */
+export const SMALL_CARD_FACE_PIXEL_WIDTH = 96
+
+/** The faces of the cards Home's Two Player tiles show (twoPlayerPreviewCards.ts), normal ink only, scaled down to
+ * 96px wide - indexed [style][suit][rank]. PreviewCards draws them in Home's rows, where a card is 15-25pt wide:
+ * iOS decodes a bundled image whole the first time it is drawn, on the main thread, so each of those cards decoded nine
+ * times the pixels it shows. See the generator's header. */
+export const SMALL_CARD_FACE_BITMAPS: Record<CardFaceStyle, Partial<Record<Suit, Partial<Record<number, ImageSourcePropType>>>>> = {
+  compact: {
+    clubs: {
+      4: require('../../assets/cardFaces/compact-normal-clubs-4-small.png'),
+      7: require('../../assets/cardFaces/compact-normal-clubs-7-small.png'),
+      9: require('../../assets/cardFaces/compact-normal-clubs-9-small.png'),
+      10: require('../../assets/cardFaces/compact-normal-clubs-10-small.png'),
+      12: require('../../assets/cardFaces/compact-normal-clubs-12-small.png'),
+      13: require('../../assets/cardFaces/compact-normal-clubs-13-small.png')
+    },
+    diamonds: {
+      1: require('../../assets/cardFaces/compact-normal-diamonds-1-small.png'),
+      3: require('../../assets/cardFaces/compact-normal-diamonds-3-small.png'),
+      4: require('../../assets/cardFaces/compact-normal-diamonds-4-small.png'),
+      5: require('../../assets/cardFaces/compact-normal-diamonds-5-small.png'),
+      7: require('../../assets/cardFaces/compact-normal-diamonds-7-small.png'),
+      13: require('../../assets/cardFaces/compact-normal-diamonds-13-small.png')
+    },
+    hearts: {
+      3: require('../../assets/cardFaces/compact-normal-hearts-3-small.png'),
+      4: require('../../assets/cardFaces/compact-normal-hearts-4-small.png'),
+      5: require('../../assets/cardFaces/compact-normal-hearts-5-small.png'),
+      6: require('../../assets/cardFaces/compact-normal-hearts-6-small.png'),
+      7: require('../../assets/cardFaces/compact-normal-hearts-7-small.png'),
+      8: require('../../assets/cardFaces/compact-normal-hearts-8-small.png'),
+      9: require('../../assets/cardFaces/compact-normal-hearts-9-small.png'),
+      11: require('../../assets/cardFaces/compact-normal-hearts-11-small.png'),
+      12: require('../../assets/cardFaces/compact-normal-hearts-12-small.png'),
+      13: require('../../assets/cardFaces/compact-normal-hearts-13-small.png')
+    },
+    spades: {
+      1: require('../../assets/cardFaces/compact-normal-spades-1-small.png'),
+      2: require('../../assets/cardFaces/compact-normal-spades-2-small.png'),
+      4: require('../../assets/cardFaces/compact-normal-spades-4-small.png'),
+      7: require('../../assets/cardFaces/compact-normal-spades-7-small.png'),
+      8: require('../../assets/cardFaces/compact-normal-spades-8-small.png'),
+      9: require('../../assets/cardFaces/compact-normal-spades-9-small.png'),
+      12: require('../../assets/cardFaces/compact-normal-spades-12-small.png')
+    }
+  },
+  numeric: {
+    clubs: {
+      4: require('../../assets/cardFaces/numeric-normal-clubs-4-small.png'),
+      7: require('../../assets/cardFaces/numeric-normal-clubs-7-small.png'),
+      9: require('../../assets/cardFaces/numeric-normal-clubs-9-small.png'),
+      10: require('../../assets/cardFaces/numeric-normal-clubs-10-small.png'),
+      12: require('../../assets/cardFaces/compact-normal-clubs-12-small.png'),
+      13: require('../../assets/cardFaces/compact-normal-clubs-13-small.png')
+    },
+    diamonds: {
+      1: require('../../assets/cardFaces/numeric-normal-diamonds-1-small.png'),
+      3: require('../../assets/cardFaces/numeric-normal-diamonds-3-small.png'),
+      4: require('../../assets/cardFaces/numeric-normal-diamonds-4-small.png'),
+      5: require('../../assets/cardFaces/numeric-normal-diamonds-5-small.png'),
+      7: require('../../assets/cardFaces/numeric-normal-diamonds-7-small.png'),
+      13: require('../../assets/cardFaces/compact-normal-diamonds-13-small.png')
+    },
+    hearts: {
+      3: require('../../assets/cardFaces/numeric-normal-hearts-3-small.png'),
+      4: require('../../assets/cardFaces/numeric-normal-hearts-4-small.png'),
+      5: require('../../assets/cardFaces/numeric-normal-hearts-5-small.png'),
+      6: require('../../assets/cardFaces/numeric-normal-hearts-6-small.png'),
+      7: require('../../assets/cardFaces/numeric-normal-hearts-7-small.png'),
+      8: require('../../assets/cardFaces/numeric-normal-hearts-8-small.png'),
+      9: require('../../assets/cardFaces/numeric-normal-hearts-9-small.png'),
+      11: require('../../assets/cardFaces/compact-normal-hearts-11-small.png'),
+      12: require('../../assets/cardFaces/compact-normal-hearts-12-small.png'),
+      13: require('../../assets/cardFaces/compact-normal-hearts-13-small.png')
+    },
+    spades: {
+      1: require('../../assets/cardFaces/numeric-normal-spades-1-small.png'),
+      2: require('../../assets/cardFaces/numeric-normal-spades-2-small.png'),
+      4: require('../../assets/cardFaces/numeric-normal-spades-4-small.png'),
+      7: require('../../assets/cardFaces/numeric-normal-spades-7-small.png'),
+      8: require('../../assets/cardFaces/numeric-normal-spades-8-small.png'),
+      9: require('../../assets/cardFaces/numeric-normal-spades-9-small.png'),
+      12: require('../../assets/cardFaces/compact-normal-spades-12-small.png')
+    }
+  },
+  tarot: {
+    clubs: {
+      4: require('../../assets/cardFaces/tarot-normal-clubs-4-small.png'),
+      7: require('../../assets/cardFaces/tarot-normal-clubs-7-small.png'),
+      9: require('../../assets/cardFaces/tarot-normal-clubs-9-small.png'),
+      10: require('../../assets/cardFaces/tarot-normal-clubs-10-small.png'),
+      12: require('../../assets/cardFaces/tarot-normal-clubs-12-small.png'),
+      13: require('../../assets/cardFaces/tarot-normal-clubs-13-small.png')
+    },
+    diamonds: {
+      1: require('../../assets/cardFaces/tarot-normal-diamonds-1-small.png'),
+      3: require('../../assets/cardFaces/tarot-normal-diamonds-3-small.png'),
+      4: require('../../assets/cardFaces/tarot-normal-diamonds-4-small.png'),
+      5: require('../../assets/cardFaces/tarot-normal-diamonds-5-small.png'),
+      7: require('../../assets/cardFaces/tarot-normal-diamonds-7-small.png'),
+      13: require('../../assets/cardFaces/tarot-normal-diamonds-13-small.png')
+    },
+    hearts: {
+      3: require('../../assets/cardFaces/tarot-normal-hearts-3-small.png'),
+      4: require('../../assets/cardFaces/tarot-normal-hearts-4-small.png'),
+      5: require('../../assets/cardFaces/tarot-normal-hearts-5-small.png'),
+      6: require('../../assets/cardFaces/tarot-normal-hearts-6-small.png'),
+      7: require('../../assets/cardFaces/tarot-normal-hearts-7-small.png'),
+      8: require('../../assets/cardFaces/tarot-normal-hearts-8-small.png'),
+      9: require('../../assets/cardFaces/tarot-normal-hearts-9-small.png'),
+      11: require('../../assets/cardFaces/tarot-normal-hearts-11-small.png'),
+      12: require('../../assets/cardFaces/tarot-normal-hearts-12-small.png'),
+      13: require('../../assets/cardFaces/tarot-normal-hearts-13-small.png')
+    },
+    spades: {
+      1: require('../../assets/cardFaces/tarot-normal-spades-1-small.png'),
+      2: require('../../assets/cardFaces/tarot-normal-spades-2-small.png'),
+      4: require('../../assets/cardFaces/tarot-normal-spades-4-small.png'),
+      7: require('../../assets/cardFaces/tarot-normal-spades-7-small.png'),
+      8: require('../../assets/cardFaces/tarot-normal-spades-8-small.png'),
+      9: require('../../assets/cardFaces/tarot-normal-spades-9-small.png'),
+      12: require('../../assets/cardFaces/tarot-normal-spades-12-small.png')
+    }
+  },
+  decorated: {
+    clubs: {
+      4: require('../../assets/cardFaces/decorated-normal-clubs-4-small.png'),
+      7: require('../../assets/cardFaces/decorated-normal-clubs-7-small.png'),
+      9: require('../../assets/cardFaces/decorated-normal-clubs-9-small.png'),
+      10: require('../../assets/cardFaces/decorated-normal-clubs-10-small.png'),
+      12: require('../../assets/cardFaces/decorated-normal-clubs-12-small.png'),
+      13: require('../../assets/cardFaces/decorated-normal-clubs-13-small.png')
+    },
+    diamonds: {
+      1: require('../../assets/cardFaces/decorated-normal-diamonds-1-small.png'),
+      3: require('../../assets/cardFaces/decorated-normal-diamonds-3-small.png'),
+      4: require('../../assets/cardFaces/decorated-normal-diamonds-4-small.png'),
+      5: require('../../assets/cardFaces/decorated-normal-diamonds-5-small.png'),
+      7: require('../../assets/cardFaces/decorated-normal-diamonds-7-small.png'),
+      13: require('../../assets/cardFaces/decorated-normal-diamonds-13-small.png')
+    },
+    hearts: {
+      3: require('../../assets/cardFaces/decorated-normal-hearts-3-small.png'),
+      4: require('../../assets/cardFaces/decorated-normal-hearts-4-small.png'),
+      5: require('../../assets/cardFaces/decorated-normal-hearts-5-small.png'),
+      6: require('../../assets/cardFaces/decorated-normal-hearts-6-small.png'),
+      7: require('../../assets/cardFaces/decorated-normal-hearts-7-small.png'),
+      8: require('../../assets/cardFaces/decorated-normal-hearts-8-small.png'),
+      9: require('../../assets/cardFaces/decorated-normal-hearts-9-small.png'),
+      11: require('../../assets/cardFaces/decorated-normal-hearts-11-small.png'),
+      12: require('../../assets/cardFaces/decorated-normal-hearts-12-small.png'),
+      13: require('../../assets/cardFaces/decorated-normal-hearts-13-small.png')
+    },
+    spades: {
+      1: require('../../assets/cardFaces/decorated-normal-spades-1-small.png'),
+      2: require('../../assets/cardFaces/decorated-normal-spades-2-small.png'),
+      4: require('../../assets/cardFaces/decorated-normal-spades-4-small.png'),
+      7: require('../../assets/cardFaces/decorated-normal-spades-7-small.png'),
+      8: require('../../assets/cardFaces/decorated-normal-spades-8-small.png'),
+      9: require('../../assets/cardFaces/decorated-normal-spades-9-small.png'),
+      12: require('../../assets/cardFaces/decorated-normal-spades-12-small.png')
+    }
+  }
+}

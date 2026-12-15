@@ -1,6 +1,10 @@
 import { render } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
+import { type ImageSourcePropType, PixelRatio } from 'react-native'
 
+import { CARD_FACE_BITMAPS, SMALL_CARD_FACE_BITMAPS, SMALL_CARD_FACE_PIXEL_WIDTH } from '@/components/cardFaceBitmaps'
+import { PreviewCards, smallFaces } from '@/components/PreviewCards'
+import { TWO_PLAYER_PREVIEW_CARDS } from '@/components/twoPlayerPreviewCards'
 import { games } from '@/pack'
 
 // Home's two-player tiles hold 65 cards between them. As PlayingCards (a Pressable, its sound and haptics, a gloss and a border
@@ -52,4 +56,51 @@ it.each(twoPlayer.map((game) => [game.id, game.Preview as Preview]))('%s draws i
   expect(all.some((node) => node.props?.onClick || node.props?.onStartShouldSetResponder)).toBe(false)
   // The box, two views a face, three a back with its art, and a few marks (a meld's line, a crown).
   expect(all.length).toBeLessThanOrEqual(1 + faces * 2 + backs * 3 + 6)
+})
+
+// Home's rows draw these cards 15-25pt wide, and iOS decodes a bundled image whole the first time it is drawn: a 288px face
+// for a 75px card was nine times the decoding, on the main thread, as the tab first scrolled. They draw 96px copies of the
+// cards the previews show (twoPlayerPreviewCards.ts); EAS's 1000-asset cap on an update rules out a copy of every face.
+describe('which faces a card draws', () => {
+  let ratio: jest.SpyInstance
+  beforeEach(() => {
+    ratio = jest.spyOn(PixelRatio, 'get').mockReturnValue(3)
+  })
+  afterEach(() => ratio.mockRestore())
+
+  const sources = (all: Node[]) => all.filter((node) => node.type === 'Image').map((node) => node.props?.source as ImageSourcePropType)
+  const smallSet = () => new Set(Object.values(SMALL_CARD_FACE_BITMAPS.compact).flatMap((ranks) => Object.values(ranks ?? {})))
+
+  it("every face a Home row shows is a small one, and every small one is shown (twoPlayerPreviewCards.ts lists exactly the previews' cards)", async () => {
+    const shown = new Set<ImageSourcePropType>()
+    for (const game of twoPlayer) for (const source of sources(await drawn(game.Preview as Preview))) shown.add(source)
+    const small = smallSet()
+    for (const source of shown) expect(small.has(source)).toBe(true)
+    expect(shown.size).toBe(small.size)
+  })
+
+  it('lists the same cards for every card style', () => {
+    for (const style of ['compact', 'numeric', 'tarot', 'decorated'] as const) {
+      for (const [suit, ranks] of Object.entries(TWO_PLAYER_PREVIEW_CARDS)) {
+        expect(Object.keys(SMALL_CARD_FACE_BITMAPS[style][suit as keyof typeof TWO_PLAYER_PREVIEW_CARDS] ?? {}).map(Number)).toEqual([...ranks])
+      }
+    }
+  })
+
+  it('a card too wide for the small faces, or one with no small copy, draws the full face', async () => {
+    const card = (rank: number) => ({ card: { id: `c${rank}`, suit: 'hearts' as const, rank: rank as 7, faceUp: true }, style: {} })
+    const at = async (width: number, rank: number) => sources(nodes((await render(<PreviewCards cards={[card(rank)]} width={width} />)).toJSON() as Node))[0]
+    expect(await at(22, 7)).toBe(SMALL_CARD_FACE_BITMAPS.compact.hearts?.[7])
+    expect(await at(60, 7)).toBe(CARD_FACE_BITMAPS.compact.normal.hearts[6])
+    expect(await at(22, 2)).toBe(CARD_FACE_BITMAPS.compact.normal.hearts[1])
+  })
+
+  it('smallFaces: no more pixels across than the small faces have', () => {
+    expect(SMALL_CARD_FACE_PIXEL_WIDTH).toBe(96)
+    expect(smallFaces(32)).toBe(true)
+    expect(smallFaces(33)).toBe(false)
+    ratio.mockReturnValue(2)
+    expect(smallFaces(48)).toBe(true)
+    expect(smallFaces(49)).toBe(false)
+  })
 })

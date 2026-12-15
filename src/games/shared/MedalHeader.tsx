@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons'
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
 import MaskedView from '@react-native-masked-view/masked-view'
 import { ReactElement } from 'react'
 import { Platform, StyleSheet, TextStyle, View } from 'react-native'
