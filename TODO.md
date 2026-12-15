@@ -249,7 +249,7 @@ Jay, 2026-12-13: "abstract that upstream and do it in every game", of the Stats 
 ## Next release (after 1.4.0, reviewed 2026-12-14)
 
 - **Where 1.4.0 stands:** tagged 2026-12-01; the App Store showed 1.3.0 live (released 2026-12-02) and Google Play 1.2.8 on 2026-12-14. The drafted What's New (`store.config.json`) and Play notes (`store/google-play.md`) assume neither store has 1.4.0; trim them if one does.
-- **Screenshots:** retake 03-daily (the seat button reads P1 under PLAYER) and 04-win (the compact header) on iPhone, iPad and Android, then redraw the search art (it uses 04).
+- **Screenshots:** done 2026-12-15 on 1.5.1: 03-daily and 04-win retaken on iPhone, iPad and Android and composed, and the search art redrawn (`store/screenshots/`, gitignored). Left for Jay: upload them (store/README.md's 1.5.1 step; Play Console's phone screenshots 3 and 4).
 - **iOS check:** done on the simulator 2026-12-14 (`.claude/CLAUDE.md`, "Release review since 1.4.0"). Still not on a phone.
 - **`store.config.json`'s `apple.version`** is set by hand in the release commit (the release bumps only `package.json` and `app.json`): 1.5.1 now; do the same before every release.
 - **1.5.1 replaces 1.5.0** (2026-12-14): 1.5.0 was tagged but never built, and 1.5.1 only adds shell 0.32.2 (Home's trophy and cog scroll away with the games). The What's New and Play notes are 1.5.0's, unchanged: they still cover everything since 1.3.0 on the App Store and 1.2.8 on Play.
