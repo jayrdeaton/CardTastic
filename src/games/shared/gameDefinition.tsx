@@ -19,7 +19,7 @@ export function gamePreview(game: PreviewGame, build: () => PreviewCardPlacement
   return function Preview({ width, height }: GamePreviewProps) {
     const colors = useTableColors()
     const felt = usePreviewFelt()
-    return <GamePreview game={game} placements={placements} colors={colors} style={{ width, height, backgroundColor: felt ? colors.tableFelt : undefined }} />
+    return <GamePreview game={game} placements={placements} colors={colors} width={width} style={{ width, height, backgroundColor: felt ? colors.tableFelt : undefined }} />
   }
 }
 

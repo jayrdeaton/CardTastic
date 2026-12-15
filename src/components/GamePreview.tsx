@@ -1,6 +1,6 @@
 import { type TableColors } from '@tastic/cards'
 import React from 'react'
-import { Image, StyleSheet, View, ViewStyle } from 'react-native'
+import { Image, PixelRatio, StyleSheet, View, ViewStyle } from 'react-native'
 import { useTheme } from 'react-native-paper'
 import Svg, { Path, Rect } from 'react-native-svg'
 
@@ -8,7 +8,7 @@ import { useSettings } from '@/hooks/useSettings'
 
 import { NO_IMAGE_FADE } from './imageFade'
 import { PREVIEW_CANVAS_HEIGHT, PREVIEW_CANVAS_WIDTH, PREVIEW_CARD_HEIGHT, PREVIEW_CARD_WIDTH, type PreviewCardPlacement, previewFrame } from './previewCanvas'
-import { PREVIEW_FACE_BITMAPS, type PreviewGame } from './previewFaceBitmaps'
+import { PREVIEW_FACE_BITMAPS, PREVIEW_ROW_FACE_BITMAPS, PREVIEW_ROW_FACE_PIXEL_WIDTH, type PreviewGame } from './previewFaceBitmaps'
 import { buildBackStrips } from './previewGeometry'
 
 export * from './previewCanvas'
@@ -19,6 +19,9 @@ interface GamePreviewProps {
   placements: PreviewCardPlacement[]
   colors: TableColors
   style?: ViewStyle
+  /** The tile's width on screen, in points. A tile no wider than the row-sized face layer, in pixels, draws that one
+   * (Home's 92pt rows); a wider one, or one that doesn't say, the 3x layer (the wide layout's grid, the setup hero). */
+  width?: number
 }
 
 const CARD_RX = 2.6
@@ -66,13 +69,16 @@ function viewBoxFor(placements: PreviewCardPlacement[]): string {
  *
  * Memoized: `placements` are module-level constants and `colors` is a stable reference until the theme
  * changes, so an unrelated Home re-render (a setting, a profile change) never re-walks eleven decks. */
-export const GamePreview = React.memo(function GamePreview({ game, placements, colors, style }: GamePreviewProps) {
+export const GamePreview = React.memo(function GamePreview({ game, placements, colors, style, width }: GamePreviewProps) {
   const { settings } = useSettings()
   const { dark } = useTheme()
   const invert = settings.invertDarkModeColors
   const frame = invert ? colors.cardFaceInverted : '#FFFFFF'
   const backStrips = backStripsFor(placements)
-  const faces = PREVIEW_FACE_BITMAPS[game][settings.cardStyle][invert && dark ? 'invert' : 'normal']
+  // iOS decodes a bundled image whole, on the main thread, the first time it is drawn: Home's rows showing the 3x layer
+  // (1080x600, ~2.6MB decoded each) stuttered the first time they scrolled into view (Jay's iPhone, 2026-12-15).
+  const bitmaps = rowSized(width) ? PREVIEW_ROW_FACE_BITMAPS : PREVIEW_FACE_BITMAPS
+  const faces = bitmaps[game][settings.cardStyle][invert && dark ? 'invert' : 'normal']
 
   return (
     <View style={[styles.canvas, style]}>
@@ -84,6 +90,11 @@ export const GamePreview = React.memo(function GamePreview({ game, placements, c
     </View>
   )
 })
+
+/** Whether a tile this many points wide draws the row-sized face layer: it has at least as many pixels as the screen. */
+export function rowSized(width: number | undefined): boolean {
+  return width !== undefined && width * PixelRatio.get() <= PREVIEW_ROW_FACE_PIXEL_WIDTH
+}
 
 const styles = StyleSheet.create({
   canvas: {

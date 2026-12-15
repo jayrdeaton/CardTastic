@@ -1,12 +1,12 @@
 import { type AnyCard, CARD_ASPECT, isJoker } from '@tastic/cards'
-import { Image, StyleSheet, View, type ViewStyle } from 'react-native'
+import { Image, PixelRatio, StyleSheet, View, type ViewStyle } from 'react-native'
 import { useTheme } from 'react-native-paper'
 
 import { useSettings } from '@/hooks/useSettings'
 import { usePlayer } from '@/stores/profiles'
 
 import { CardBackArt } from './CardBackArt'
-import { CARD_FACE_BITMAPS } from './cardFaceBitmaps'
+import { CARD_FACE_BITMAPS, SMALL_CARD_FACE_BITMAPS, SMALL_CARD_FACE_PIXEL_WIDTH } from './cardFaceBitmaps'
 import { NO_IMAGE_FADE } from './imageFade'
 import { cardRadiusForWidth, useTableColors } from './theme'
 
@@ -32,7 +32,10 @@ export function PreviewCards({ cards, width }: { cards: readonly PreviewCard[]; 
   const height = width / CARD_ASPECT
   const borderRadius = cardRadiusForWidth(width)
   const size = { borderRadius, height, width }
-  const faces = CARD_FACE_BITMAPS[settings.cardStyle][settings.invertDarkModeColors && dark ? 'invert' : 'normal']
+  // iOS decodes a bundled image whole, on the main thread, the first time it is drawn: a card 15-25pt wide in a Home row
+  // decoding the 288px face stuttered the tab's first scroll, as the solitaire rows' layers did (Jay's iPhone, 2026-12-15).
+  const bitmaps = smallFaces(width) ? SMALL_CARD_FACE_BITMAPS : CARD_FACE_BITMAPS
+  const faces = bitmaps[settings.cardStyle][settings.invertDarkModeColors && dark ? 'invert' : 'normal']
   // Keyed by place: a preview's cards never change, and a slap game's decks show one face-down card several times.
   return cards.map(({ card, style }, i) =>
     card.faceUp && !isJoker(card) ? (
@@ -47,6 +50,11 @@ export function PreviewCards({ cards, width }: { cards: readonly PreviewCard[]; 
       </View>
     )
   )
+}
+
+/** Whether a card this many points wide draws the small faces: they have at least as many pixels as the screen. */
+export function smallFaces(width: number): boolean {
+  return width * PixelRatio.get() <= SMALL_CARD_FACE_PIXEL_WIDTH
 }
 
 const styles = StyleSheet.create({

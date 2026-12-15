@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react-native'
+import { PixelRatio } from 'react-native'
 
-import { GamePreview, type PreviewCardPlacement } from '@/components/GamePreview'
-import { PREVIEW_FACE_BITMAPS, type PreviewGame } from '@/components/previewFaceBitmaps'
+import { GamePreview, type PreviewCardPlacement, rowSized } from '@/components/GamePreview'
+import { PREVIEW_FACE_BITMAPS, PREVIEW_ROW_FACE_BITMAPS, PREVIEW_ROW_FACE_PIXEL_WIDTH, type PreviewGame } from '@/components/previewFaceBitmaps'
 import { lightColors } from '@/components/theme'
 import { buildAcesUpPreview } from '@/games/acesup/previewLayout'
 import { buildCanfieldPreview } from '@/games/canfield/previewLayout'
@@ -78,7 +79,61 @@ describe('GamePreview weight', () => {
       for (const style of ['compact', 'numeric', 'tarot', 'decorated'] as const) {
         expect(PREVIEW_FACE_BITMAPS[game][style].normal).toBeDefined()
         expect(PREVIEW_FACE_BITMAPS[game][style].invert).toBeDefined()
+        expect(PREVIEW_ROW_FACE_BITMAPS[game][style].normal).toBeDefined()
+        expect(PREVIEW_ROW_FACE_BITMAPS[game][style].invert).toBeDefined()
+        expect(PREVIEW_ROW_FACE_BITMAPS[game][style].normal).not.toEqual(PREVIEW_FACE_BITMAPS[game][style].normal)
       }
     }
+  })
+})
+
+// iOS hands a bundled image to its view whole and decodes it the first time it is drawn, on the main thread. Home's
+// upright rows are 92pt wide, and showing them the 3x layer (1080x600, ~2.6MB decoded each) made Home's first scroll
+// stutter on Jay's iPhone (2026-12-15), so a tile no wider than the row layer in pixels draws that one.
+describe('which face layer a tile draws', () => {
+  function faceSource(node: unknown): unknown {
+    if (!node || typeof node !== 'object') return undefined
+    const { type, props, children } = node as { type?: string; props?: { source?: unknown }; children?: unknown[] | null }
+    if (type === 'Image') return props?.source
+    for (const child of children ?? []) {
+      const found = faceSource(child)
+      if (found !== undefined) return found
+    }
+    return undefined
+  }
+
+  async function drawnAt(width: number | undefined) {
+    const screen = await render(<GamePreview game='klondike' placements={ALL_PREVIEWS.klondike} colors={lightColors} width={width} />)
+    return faceSource(screen.toJSON())
+  }
+
+  beforeEach(() => {
+    jest.spyOn(PixelRatio, 'get').mockReturnValue(3)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('is the row layer for a 92pt row on a 3x phone', async () => {
+    expect(await drawnAt(92)).toEqual(PREVIEW_ROW_FACE_BITMAPS.klondike.compact.normal)
+  })
+
+  it('is the 3x layer for a grid tile or the setup hero', async () => {
+    expect(await drawnAt(240)).toEqual(PREVIEW_FACE_BITMAPS.klondike.compact.normal)
+    expect(await drawnAt(360)).toEqual(PREVIEW_FACE_BITMAPS.klondike.compact.normal)
+  })
+
+  it('is the 3x layer when the tile does not say how wide it is', async () => {
+    expect(await drawnAt(undefined)).toEqual(PREVIEW_FACE_BITMAPS.klondike.compact.normal)
+  })
+
+  it('takes the row layer only while it has at least as many pixels as the screen', () => {
+    expect(PREVIEW_ROW_FACE_PIXEL_WIDTH).toBe(288)
+    expect(rowSized(96)).toBe(true)
+    expect(rowSized(97)).toBe(false)
+    jest.spyOn(PixelRatio, 'get').mockReturnValue(2)
+    expect(rowSized(144)).toBe(true)
+    expect(rowSized(145)).toBe(false)
   })
 })

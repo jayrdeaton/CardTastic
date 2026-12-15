@@ -53,14 +53,23 @@ const SCALE = 1
 const STRIDE_X = CARD_W + 8
 const STRIDE_Y = Math.ceil(CARD_H) + 8
 const COLS = 13
+// Home's Two Player tiles draw single cards (PreviewCards) 15-25pt wide in a row: a third of CARD_W, scaled down from
+// it (see PREVIEW_ROW_SCALE for why scaled and not drawn small).
+const SMALL_CARD_W = CARD_W / 3
 
 // Home's game previews (GamePreview.tsx): each game's face-up cards on a transparent canvas, drawn by the same
 // CardFace, laid out by the game's own previewLayout.ts. The backs stay live SVG underneath (they carry the profile's
-// colour), so this layer must never need a back drawn ABOVE a face - checked per game below. Rasterized at 2x the
-// 360x200 design canvas: the widest tile (the wide layout's grid) is ~240pt, 720px at 3x.
+// colour), so this layer must never need a back drawn ABOVE a face - checked per game below. Rasterized at 3x the
+// 360x200 design canvas (1080x600) for the setup screens' hero and the wide layout's grid, then scaled down to
+// PREVIEW_ROW_SCALE (288x160, a 96pt tile at 3x) for Home's upright rows, which are 92pt wide. iOS hands a bundled
+// image to its view whole and decodes it the first time it is drawn, on the main thread: eleven 1080x600 layers were
+// ~28MB decoded as the rows first scrolled into view, and the first scroll of Home stuttered (Jay's iPhone,
+// 2026-12-15). Scaled down rather than drawn small: Chrome draws a card's frame at a whole pixel at least, which
+// darkened every outline at row size; an area average of the 3x layer is what the rows showed until then.
 const PREVIEW_GAMES = ['klondike', 'freecell', 'yukon', 'canfield', 'fortythieves', 'spider', 'scorpion', 'pyramid', 'golf', 'tripeaks', 'acesup']
 const PREVIEW_BUILDERS = { klondike: 'Klondike', freecell: 'FreeCell', yukon: 'Yukon', canfield: 'Canfield', fortythieves: 'FortyThieves', spider: 'Spider', scorpion: 'Scorpion', pyramid: 'Pyramid', golf: 'Golf', tripeaks: 'TriPeaks', acesup: 'AcesUp' }
 const PREVIEW_SCALE = 3
+const PREVIEW_ROW_SCALE = 0.8
 
 function bundleFaces() {
   return bundle(
@@ -120,7 +129,7 @@ function buildPages(mod) {
         })
       })
       const previewPage = writeFacePage(`preview-${style}-${variant}`, colors, invert, style, previewFaces, previewW, PREVIEW_GAMES.length * previewStride)
-      pages.push({ ...previewPage, shots: PREVIEW_GAMES.map((game, i) => ({ kind: 'preview', game, style, variant, clip: { x: 0, y: i * previewStride, width: previewW, height: previewH } })) })
+      pages.push({ ...previewPage, shots: PREVIEW_GAMES.map((game, i) => ({ kind: 'preview', size: 'full', game, style, variant, clip: { x: 0, y: i * previewStride, width: previewW, height: previewH } })) })
     }
   }
   return pages
@@ -135,6 +144,72 @@ function assertBacksBelowFaces(game, placements, w, h) {
     placements.slice(0, i).forEach((face) => {
       if (face.faceUp && Math.abs(face.x - back.x) < w && Math.abs(face.y - back.y) < h) throw new Error(`${game}'s preview paints a face-down card over a face-up one - GamePreview's back layer can't draw that`)
     })
+  })
+}
+
+// An area-averaged downscale of an RGBA image to w x h (each output pixel the weighted mean of the source pixels it
+// covers), in premultiplied alpha so the transparent canvas doesn't bleed black into the cards' edges.
+function downscale(rgba, sw, sh, w, h) {
+  const weights = (from, to) => {
+    const ratio = from / to
+    return Array.from({ length: to }, (_, o) => {
+      const start = o * ratio
+      const end = start + ratio
+      const taps = []
+      for (let i = Math.floor(start); i < Math.min(from, Math.ceil(end)); i++) taps.push([i, (Math.min(end, i + 1) - Math.max(start, i)) / ratio])
+      return taps
+    })
+  }
+  const xs = weights(sw, w)
+  const ys = weights(sh, h)
+  const rows = new Float64Array(w * sh * 4)
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < w; x++) {
+      const out = (y * w + x) * 4
+      for (const [sx, k] of xs[x]) {
+        const i = (y * sw + sx) * 4
+        const a = (rgba[i + 3] / 255) * k
+        rows[out] += rgba[i] * a
+        rows[out + 1] += rgba[i + 1] * a
+        rows[out + 2] += rgba[i + 2] * a
+        rows[out + 3] += a
+      }
+    }
+  }
+  const result = new Uint8Array(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r = 0
+      let g = 0
+      let b = 0
+      let a = 0
+      for (const [sy, k] of ys[y]) {
+        const i = (sy * w + x) * 4
+        r += rows[i] * k
+        g += rows[i + 1] * k
+        b += rows[i + 2] * k
+        a += rows[i + 3] * k
+      }
+      const out = (y * w + x) * 4
+      if (a > 0) {
+        result[out] = Math.round(r / a)
+        result[out + 1] = Math.round(g / a)
+        result[out + 2] = Math.round(b / a)
+      }
+      result[out + 3] = Math.round(a * 255)
+    }
+  }
+  return result
+}
+
+// A copy of each shot scaled down by `factor`, tagged `size` (see PREVIEW_ROW_SCALE and SMALL_CARD_W).
+function scaledShots(shots, factor, size) {
+  return shots.map((shot) => {
+    const decoded = UPNG.decode(shot.png)
+    const w = Math.round(decoded.width * factor)
+    const h = Math.round(decoded.height * factor)
+    const rgba = downscale(new Uint8Array(UPNG.toRGBA8(decoded)[0]), decoded.width, decoded.height, w, h)
+    return { ...shot, size, clip: { ...shot.clip, width: w, height: h }, png: Buffer.from(UPNG.encode([rgba.buffer], w, h, 0)) }
   })
 }
 
@@ -164,18 +239,19 @@ function writePngs(shots, dir, nameFor) {
 }
 
 function write(shots) {
-  const { names, files, bytes } = writePngs(shots, OUT_DIR, (shot) => `${shot.style}-${shot.variant}-${shot.suit}-${shot.rank}.png`)
+  const { names, files, bytes } = writePngs(shots, OUT_DIR, (shot) => `${shot.style}-${shot.variant}-${shot.suit}-${shot.rank}${shot.size === 'small' ? '-small' : ''}.png`)
   const refs = {}
   shots.forEach((shot, i) => {
-    ;(((refs[shot.style] ??= {})[shot.variant] ??= {})[shot.suit] ??= [])[shot.rank - 1] = names[i]
+    ;((((refs[shot.size ?? 'full'] ??= {})[shot.style] ??= {})[shot.variant] ??= {})[shot.suit] ??= [])[shot.rank - 1] = names[i]
   })
 
-  const lines = STYLES.map(
-    (style) =>
-      `  ${style}: {\n${Object.keys(VARIANTS)
-        .map((variant) => `    ${variant}: {\n${SUITS.map((suit) => `      ${suit}: [\n${refs[style][variant][suit].map((name) => `        require('../../assets/cardFaces/${name}')`).join(',\n')}\n      ]`).join(',\n')}\n    }`)
-        .join(',\n')}\n  }`
-  )
+  const linesFor = (size) =>
+    STYLES.map(
+      (style) =>
+        `  ${style}: {\n${Object.keys(VARIANTS)
+          .map((variant) => `    ${variant}: {\n${SUITS.map((suit) => `      ${suit}: [\n${refs[size][style][variant][suit].map((name) => `        require('../../assets/cardFaces/${name}')`).join(',\n')}\n      ]`).join(',\n')}\n    }`)
+          .join(',\n')}\n  }`
+    )
   writeFormatted(
     INDEX_FILE,
     `// GENERATED by scripts/generate-card-face-bitmaps.mjs - do not edit by hand.
@@ -190,7 +266,17 @@ export type CardFaceVariant = 'normal' | 'invert'
 /** Every face-up card as CardFace draws it with this app's palettes, rasterized at ${CARD_W}x${CAPTURE_H}px
  * (CARD_WIDTH_MAX, 96pt, at 3x) - indexed [style][variant][suit][rank - 1]. See the generator's header for how. */
 export const CARD_FACE_BITMAPS: Record<CardFaceStyle, Record<CardFaceVariant, Record<Suit, ImageSourcePropType[]>>> = {
-${lines.join(',\n')}
+${linesFor('full').join(',\n')}
+}
+
+/** How many pixels wide SMALL_CARD_FACE_BITMAPS are: a card no wider than this on screen, in pixels, draws them. */
+export const SMALL_CARD_FACE_PIXEL_WIDTH = ${SMALL_CARD_W}
+
+/** The same faces scaled down to ${SMALL_CARD_W}px wide, for the Two Player tiles on Home (PreviewCards), whose cards are
+ * 15-25pt wide in a row: iOS decodes a bundled image whole the first time it is drawn, on the main thread, so each of
+ * those cards decoded nine times the pixels it shows. See the generator's header. */
+export const SMALL_CARD_FACE_BITMAPS: Record<CardFaceStyle, Record<CardFaceVariant, Record<Suit, ImageSourcePropType[]>>> = {
+${linesFor('small').join(',\n')}
 }
 `
   )
@@ -198,12 +284,13 @@ ${lines.join(',\n')}
 }
 
 function writePreviews(shots) {
-  const { names, files, bytes } = writePngs(shots, PREVIEW_OUT_DIR, (shot) => `${shot.game}-${shot.style}-${shot.variant}.png`)
+  const { names, files, bytes } = writePngs(shots, PREVIEW_OUT_DIR, (shot) => `${shot.game}-${shot.style}-${shot.variant}${shot.size === 'row' ? '-row' : ''}.png`)
   const refs = {}
   shots.forEach((shot, i) => {
-    ;((refs[shot.game] ??= {})[shot.style] ??= {})[shot.variant] = names[i]
+    ;(((refs[shot.size] ??= {})[shot.game] ??= {})[shot.style] ??= {})[shot.variant] = names[i]
   })
-  const lines = PREVIEW_GAMES.map((game) => `  ${game}: { ${STYLES.map((style) => `${style}: { ${Object.keys(VARIANTS).map((variant) => `${variant}: require('../../assets/previewFaces/${refs[game][style][variant]}')`).join(', ')} }`).join(', ')} }`)
+  const rowWidth = shots.find((shot) => shot.size === 'row').clip.width
+  const linesFor = (size) => PREVIEW_GAMES.map((game) => `  ${game}: { ${STYLES.map((style) => `${style}: { ${Object.keys(VARIANTS).map((variant) => `${variant}: require('../../assets/previewFaces/${refs[size][game][style][variant]}')`).join(', ')} }`).join(', ')} }`)
   writeFormatted(
     PREVIEW_INDEX_FILE,
     `// GENERATED by scripts/generate-card-face-bitmaps.mjs - do not edit by hand.
@@ -216,7 +303,17 @@ export type PreviewGame = ${PREVIEW_GAMES.map((g) => `'${g}'`).join(' | ')}
 /** Each Home preview's FACE-UP cards, drawn by CardFace on a transparent PREVIEW_CANVAS_WIDTH x PREVIEW_CANVAS_HEIGHT
  * canvas at ${PREVIEW_SCALE}x - indexed [game][style][variant]. GamePreview lays it over its live SVG card backs. */
 export const PREVIEW_FACE_BITMAPS: Record<PreviewGame, Record<CardFaceStyle, Record<CardFaceVariant, ImageSourcePropType>>> = {
-${lines.join(',\n')}
+${linesFor('full').join(',\n')}
+}
+
+/** How many pixels wide PREVIEW_ROW_FACE_BITMAPS are: a tile no wider than this on screen, in pixels, draws them. */
+export const PREVIEW_ROW_FACE_PIXEL_WIDTH = ${rowWidth}
+
+/** The same layers at ${PREVIEW_ROW_SCALE}x (${rowWidth}px wide), for Home's upright rows (92pt): iOS decodes a
+ * bundled image whole the first time it is drawn, on the main thread, so a 92pt row showing the ${PREVIEW_SCALE}x layer
+ * decoded fourteen times the pixels it shows as it scrolled into view. See the generator's header. */
+export const PREVIEW_ROW_FACE_BITMAPS: Record<PreviewGame, Record<CardFaceStyle, Record<CardFaceVariant, ImageSourcePropType>>> = {
+${linesFor('row').join(',\n')}
 }
 `
   )
@@ -225,8 +322,10 @@ ${lines.join(',\n')}
 
 const pages = buildPages(bundleFaces())
 const shots = await capture(WORK_DIR, pages)
-const faces = write(shots.filter((shot) => shot.kind === 'face'))
-const previews = writePreviews(shots.filter((shot) => shot.kind === 'preview'))
+const faceShots = shots.filter((shot) => shot.kind === 'face')
+const faces = write([...faceShots, ...scaledShots(faceShots, SMALL_CARD_W / CARD_W, 'small')])
+const previewShots = shots.filter((shot) => shot.kind === 'preview')
+const previews = writePreviews([...previewShots, ...scaledShots(previewShots, PREVIEW_ROW_SCALE / PREVIEW_SCALE, 'row')])
 fs.rmSync(WORK_DIR, { recursive: true, force: true })
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(2)}MB`
 console.log(`wrote ${faces.files} card faces (${mb(faces.bytes)}) to ${path.relative(ROOT, OUT_DIR)}`)
