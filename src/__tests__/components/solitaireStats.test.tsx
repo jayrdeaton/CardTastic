@@ -33,6 +33,9 @@ jest.mock('@/components/daily/DailyCalendar', () => {
   const { Text: RNText } = require('react-native')
   return { DailyCalendar: ({ profileId }: { profileId: string | null }) => <RNText testID='daily-calendar'>{String(profileId)}</RNText> }
 })
+// The Stats tab's calendar of play (tested in playCalendar.test.tsx) draws its weeks from idle callbacks, which landed
+// outside act() after these tests had read what they wanted: only its section is read here
+jest.mock('@/components/PlayCalendar', () => ({ ...jest.requireActual('@/components/PlayCalendar'), PlayCalendar: () => null }))
 jest.mock('@tastic/achievements', () => ({
   ...jest.requireActual('@tastic/achievements'),
   // Stand-in rows, so the list has something to show.

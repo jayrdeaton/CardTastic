@@ -257,7 +257,7 @@ describe("WinBanner - the rule set's played and won", () => {
     mockLastWin = { variant: 'klondike', par: playerParFor('klondike', []), record: null }
     await show(110, 166)
     expect(record()).toBeUndefined()
-    screen.unmount()
+    await screen.unmount()
 
     mockLastWin = { variant: 'klondike-draw3', par: playerParFor('klondike-draw3', []), record: { played: 5, won: 2 } }
     await show(110, 166)
