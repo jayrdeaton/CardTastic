@@ -125,11 +125,11 @@ CardTastic's first release on Android: eleven solitaire games and nine games for
 
 ## Data safety
 
-Rewritten 2026-11-23 for 1.3.0's Daily Deals. The same inventory as the App Store's App Privacy (`store/README.md`) and the privacy policy. Playing on the phone sends nothing but Expo's update check (expo-updates, at launch: a random installation ID the app makes on its first launch, `EAS-Client-ID`, not the Android ID or the advertising ID, the platform and runtime version, and only after an update failed to start, that update's ID and the first 1,024 characters of its error). The Daily Deals are optional and send the rest, to Tastic-Server (`play.infinitetoken.com`). Expo, AWS and Supabase process it for us as service providers, so nothing counts as shared.
+Rewritten 2026-11-23 for 1.3.0's Daily Deals, and entered in Play Console on 2026-12-15 with 1.5.1 (the form there was still 1.2.8's until then: two data types, no deletion; the listing's name, description and phone screenshots went in the same day). The same inventory as the App Store's App Privacy (`store/README.md`) and the privacy policy. Playing on the phone sends nothing but Expo's update check (expo-updates, at launch: a random installation ID the app makes on its first launch, `EAS-Client-ID`, not the Android ID or the advertising ID, the platform and runtime version, and only after an update failed to start, that update's ID and the first 1,024 characters of its error). The Daily Deals are optional and send the rest, to Tastic-Server (`play.infinitetoken.com`). Expo, AWS and Supabase process it for us as service providers, so nothing counts as shared.
 
 **Does your app collect or share any of the required user data types?** Yes.
 **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS).
-**Which account creation methods does your app support?** None that a player sees: no sign-in. The app makes an anonymous player for each profile that plays a Daily Deal.
+**Which account creation methods does your app support?** Other, described as "No sign-in. The app makes an anonymous player ID for each profile that plays a Daily Deal." Play counts that player as an account, and Other is what asks for the Delete account URL below (required once it's ticked: Next stays off while it's empty).
 
 | Data type | Collected / shared | Processed ephemerally | Required or optional | Purposes | What it is |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ Rewritten 2026-11-23 for 1.3.0's Daily Deals. The same inventory as the App Stor
 Not collected: the profile's name (every player is named "CardTastic" on the server), location, other personal info, financial info, health and fitness, messages, photos and videos, audio, files and docs, calendar, contacts, web browsing, other app info. Profiles, stats, settings and saved games stay on the phone.
 
 - **Can users request deletion?** Yes: in the app (a profile's Edit Profile screen, from Settings' Profile row, under Online, Delete Online Data; deleting the profile does it too) and through the web page under "What Google asks" above, once it exists. The update check's installation ID isn't tied to a person, so uninstalling the app is what removes it.
-- **Delete account URL:** https://games.infinitetoken.com/delete-data/cardtastic (live once Games-Web is released with it).
+- **Delete account URL:** https://games.infinitetoken.com/delete-data/cardtastic (live; checked 2026-12-15). The optional Delete data URL takes the same page.
 
 **The App Store's App Privacy answer matches** (`store/README.md`, App Privacy): User ID and Gameplay Content linked to the user, Device ID and Crash Data not, no tracking.
 
