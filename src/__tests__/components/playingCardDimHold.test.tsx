@@ -383,3 +383,23 @@ describe('PileView hands its hidden cards to the scrim as a hold', () => {
     expect(scrims()).toHaveLength(0)
   })
 })
+
+// React Native gives iOS a shadow's shape only over a solid background (RCTViewComponentView's invalidateLayer); a shadow on
+// a view with none is worked out from the pixels in an offscreen pass, on every frame the card is drawn. Every card on a
+// board, and every ghost of a drag or a deal, is a PlayingCard, so its shadowed view carries the card's own color.
+describe("a card's shadow", () => {
+  const shadowed = () =>
+    walk(screen.toJSON() as Json | Json[] | null)
+      .map((node) => StyleSheet.flatten(node.props.style as never) as { backgroundColor?: string; shadowOpacity?: number } | undefined)
+      .filter((style) => Number(style?.shadowOpacity ?? 0) > 0)
+
+  it.each([
+    ['face up', card(true)],
+    ['face down', card(false)],
+    ['a joker', { id: 'joker', suit: 'joker', rank: null, faceUp: true } as const]
+  ])('sits over a solid color, %s', async (_name, shown) => {
+    await render(playing({ card: shown }))
+    expect(shadowed()).toHaveLength(1)
+    expect(shadowed()[0]!.backgroundColor).toMatch(/^#[0-9a-f]{6}$/i)
+  })
+})

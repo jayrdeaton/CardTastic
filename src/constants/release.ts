@@ -1,3 +1,3 @@
 export const release = {
-  otaVersion: 29
+  otaVersion: 30
 }

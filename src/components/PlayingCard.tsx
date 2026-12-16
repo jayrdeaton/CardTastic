@@ -142,7 +142,7 @@ function PlayingCardBase({ card, selected, hinted, disabled, dimmed, dimHold, di
         // of) that logic on every tap. Haptics are deliberately left untouched here - only sound
         // doubled up, since it's the only one of the two this app is wiring for the first time.
         soundDisabled
-        style={[styles.card, styles.shadow, cardSize, style]}
+        style={[styles.card, styles.shadow, styles.back, cardSize, style]}
       >
         <View style={[styles.clip, styles.back]}>
           {hidden ? null : backArt()}
@@ -161,7 +161,7 @@ function PlayingCardBase({ card, selected, hinted, disabled, dimmed, dimHold, di
   const faceVariant = settings.invertDarkModeColors && dark ? 'invert' : 'normal'
   if (isJoker(card)) {
     return (
-      <Pressable testID={testID} onPress={onPress} onPressIn={onPress ? onPressIn : undefined} disabled={disabled} soundDisabled style={[styles.card, styles.shadow, cardSize, style]}>
+      <Pressable testID={testID} onPress={onPress} onPressIn={onPress ? onPressIn : undefined} disabled={disabled} soundDisabled style={[styles.card, styles.shadow, styles.face, cardSize, style]}>
         <View style={[styles.clip, styles.face]}>
           <JokerFace card={card} colors={colors} width={width} height={height} invert={faceVariant === 'invert'} />
           <PaintedOnMount onPainted={backUntilPainted || onFacePainted ? handleFaceLoaded : undefined} />
@@ -174,7 +174,7 @@ function PlayingCardBase({ card, selected, hinted, disabled, dimmed, dimHold, di
   }
   const faceSource = CARD_FACE_BITMAPS[settings.cardStyle][faceVariant][card.suit][card.rank - 1]
   return (
-    <Pressable testID={testID} onPress={onPress} onPressIn={onPress ? onPressIn : undefined} disabled={disabled} soundDisabled style={[styles.card, styles.shadow, cardSize, style]}>
+    <Pressable testID={testID} onPress={onPress} onPressIn={onPress ? onPressIn : undefined} disabled={disabled} soundDisabled style={[styles.card, styles.shadow, styles.face, cardSize, style]}>
       <View style={[styles.clip, styles.face]}>
         {/* Kept mounted while `hidden` (one Image, unlike the back's SVG): a dragged card that is revealed again then
         already has its bitmap, instead of loading it in the frame it reappears (see cardFacePaint.ts). */}
@@ -443,7 +443,11 @@ function makeStyles(colors: TableColors, invertDarkModeColors?: boolean, radius:
     },
     // Shadow lives on the outer Pressable, never on the same node as `clip`'s overflow: 'hidden' -
     // iOS draws a view's shadow and its overflow clip on the same layer, so a masked layer clips
-    // away its own shadow rather than just its content.
+    // away its own shadow rather than just its content. The Pressable also carries the card's own
+    // color (`back` or `face`, the same as the clip it sits under): React Native gives iOS a
+    // shadow's shape only over a solid background, and without one iOS works it out from the
+    // pixels in a pass of its own, on every frame the card is drawn (a dragged card's ghost, every
+    // card of a deal, every card on a board that animates).
     shadow: {
       elevation: 4,
       shadowColor: '#000',
