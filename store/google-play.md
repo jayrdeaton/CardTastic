@@ -89,13 +89,13 @@ When the App Store description changes, change this one the same way (the three 
 CardTastic's first release on Android: eleven solitaire games and nine games for two to four players.
 ```
 
-**Release notes for the next version** (375 of 500, drafted 2026-12-14). Play still showed 1.2.8 on 2026-12-14 ("Updated on Nov 12, 2026"), so they cover everything since: the Daily Deals (1.3.0), 1.4.0 and the seats round. If 1.3.0 or 1.4.0 went out on Play after all, drop the lines it already carried:
+**Release notes for the next version** (372 of 500, drafted 2026-12-14; "each game" made "a game" 2026-12-15, since the eleven solitaire games share one How to Play). Play still showed 1.2.8 on 2026-12-14 ("Updated on Nov 12, 2026"), so they cover everything since: the Daily Deals (1.3.0), 1.4.0 and the seats round. If 1.3.0 or 1.4.0 went out on Play after all, drop the lines it already carried:
 
 ```
 • Daily Deals: the same shuffle for everyone each day in every solitaire game, always winnable
 • Every player at Crazy Eights and Four Crowns picks a profile and keeps their own stats
 • Smoother play and quicker screens, most of all on older phones
-• How to Play opens over the board the first time you play each game
+• How to Play opens over the board the first time you play a game
 • Favorite a player to keep them at the top of every list
 ```
 
