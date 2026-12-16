@@ -69,6 +69,19 @@ describe('CardBackArt', () => {
     expect(mockDecoratedCardBack).toHaveBeenLastCalledWith(expect.objectContaining({ style: 'ornate' }))
     expect(mockCardBack).not.toHaveBeenCalled()
   })
+
+  // Home's Two Player rows ask for the bitmap layers on iOS too (PreviewCards); everything else keeps cardBackPlatform.ts' choice.
+  it('draws from the bitmap layers when asked, where the platform would draw the SVG', async () => {
+    const view = await render(<CardBackArt backStyle='geometric' {...size} bitmap />)
+    expect(mockCardBack).not.toHaveBeenCalled()
+    expect(JSON.stringify(view.toJSON())).toContain('"tintColor":"' + lightColors.cardBack + '"')
+
+    await render(<CardBackArt backStyle='geometric' {...size} />)
+    expect(mockCardBack).toHaveBeenCalledTimes(1)
+
+    await render(<CardBackArt backStyle='monogram' {...size} bitmap />)
+    expect(mockMonogramCardBack).toHaveBeenLastCalledWith(expect.objectContaining({ bitmap: true }))
+  })
 })
 
 describe('monogramFontSize', () => {

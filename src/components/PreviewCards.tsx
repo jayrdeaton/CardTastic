@@ -35,7 +35,8 @@ export function PreviewCards({ cards, width }: { cards: readonly PreviewCard[]; 
   const variant = settings.invertDarkModeColors && dark ? 'invert' : 'normal'
   const faces = CARD_FACE_BITMAPS[settings.cardStyle][variant]
   // Home's rows draw these cards 15-25pt wide: a small copy where there is one (see SMALL_CARD_FACE_BITMAPS).
-  const small = variant === 'normal' && smallFaces(width) ? SMALL_CARD_FACE_BITMAPS[settings.cardStyle] : undefined
+  const rowSized = smallFaces(width)
+  const small = variant === 'normal' && rowSized ? SMALL_CARD_FACE_BITMAPS[settings.cardStyle] : undefined
   // Keyed by place: a preview's cards never change, and a slap game's decks show one face-down card several times.
   return cards.map(({ card, style }, i) =>
     card.faceUp && !isJoker(card) ? (
@@ -43,9 +44,15 @@ export function PreviewCards({ cards, width }: { cards: readonly PreviewCard[]; 
         <Image source={small?.[card.suit]?.[card.rank] ?? faces[card.suit][card.rank - 1]} style={size} resizeMode='stretch' fadeDuration={NO_IMAGE_FADE} />
       </View>
     ) : (
-      <View key={i} style={[styles.card, size, style]}>
+      // The back's color on the shadowed view too: React Native gives iOS a shadow's shape only over a solid background, and
+      // without one iOS works it out from the pixels in a pass of its own on every frame the card is drawn.
+      <View key={i} style={[styles.card, { backgroundColor: colors.cardBack }, size, style]}>
         <View style={[styles.clip, { backgroundColor: colors.cardBack }, size]}>
-          <CardBackArt backStyle={settings.cardBackStyle} colors={colors} width={width} height={height} tag={profile?.tag} invertDarkModeColors={settings.invertDarkModeColors} />
+          {/* A row's backs from the bitmap layers on iOS too: Home builds the Two Player tab a row at a time after it appears, and
+          on iOS each live SVG back parsed its paths and drew itself in software on the main thread, about half of each row's
+          cost there, which stalled the hero's wave and a first scroll. Hidden while it's built, so a layer that fills in a
+          frame late (cardFacePaint.ts) is never seen. The setup screen's bigger cards keep the SVG. */}
+          <CardBackArt backStyle={settings.cardBackStyle} colors={colors} width={width} height={height} tag={profile?.tag} invertDarkModeColors={settings.invertDarkModeColors} bitmap={rowSized || undefined} />
         </View>
       </View>
     )

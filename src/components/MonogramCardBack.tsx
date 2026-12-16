@@ -83,18 +83,20 @@ interface MonogramCardBackProps {
   monogram: string
   /** Dark mode only: the Plain back's rim goes near-black with a white edge, as on every back. */
   invertDarkModeColors?: boolean
+  /** Draw it from the bitmap layers on every platform, not only where cardBackPlatform.ts says (see CardBackArt). */
+  bitmap?: boolean
 }
 
 /** Memoized like CardBack: `colors`/`width`/`height` are stable, and a board can show dozens of backs. */
-export const MonogramCardBack = React.memo(function MonogramCardBack({ colors, width, height, monogram, invertDarkModeColors }: MonogramCardBackProps) {
+export const MonogramCardBack = React.memo(function MonogramCardBack({ colors, width, height, monogram, invertDarkModeColors, bitmap: preferBitmap = BITMAP_CARD_BACKS }: MonogramCardBackProps) {
   const isEmoji = EMOJI_PRESENT.test(monogram)
   const fontSize = isEmoji ? width * EMOJI_SIZE : monogramFontSize(monogram.toUpperCase(), width)
   // A letter's capitals are centred on the card (its cap height straddles the middle); an emoji's whole glyph is.
   const baseline = height / 2 + fontSize * (isEmoji ? EMOJI_BASELINE_FRACTION : CAP_HEIGHT_EM / 2)
 
-  // Where the backs are bitmaps (cardBackPlatform.ts), the Plain back's layers and the monogram as native text in the card
+  // Where the backs are bitmaps (cardBackPlatform.ts, or `bitmap`), the Plain back's layers and the monogram as native text in the card
   // font, on the same baseline: no SVG left on the back.
-  const bitmap = BITMAP_CARD_BACKS ? bitmapBackSources('plain', colors, invertDarkModeColors, width) : null
+  const bitmap = preferBitmap ? bitmapBackSources('plain', colors, invertDarkModeColors, width) : null
   if (bitmap) {
     return (
       <View style={{ height, width }}>

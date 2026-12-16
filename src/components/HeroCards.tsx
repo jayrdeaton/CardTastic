@@ -71,7 +71,9 @@ function HeroCard({ card, wave, colors, tag, cardBackStyle, invertDarkModeColors
   const position = { left: (HERO_FAN_SPAN * scale - width) / 2, top: HERO_FAN_CENTER_Y * scale - height / 2 }
 
   return (
-    <Animated.View style={[styles.cardShadow, position, { borderRadius: radius, width, height, zIndex: card.zIndex }, animatedStyle]}>
+    // The back's color under the card: React Native gives iOS a shadow's shape only over a solid background, and without one
+    // iOS worked each card's out from its pixels, in a pass of its own, on every frame of the wave.
+    <Animated.View style={[styles.cardShadow, position, { backgroundColor: colors.cardBack, borderRadius: radius, width, height, zIndex: card.zIndex }, animatedStyle]}>
       <View style={[styles.cardClip, { borderRadius: radius }]}>
         <CardBackArt backStyle={cardBackStyle} colors={colors} width={width} height={height} tag={tag} invertDarkModeColors={invertDarkModeColors} />
       </View>

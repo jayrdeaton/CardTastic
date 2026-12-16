@@ -23,13 +23,15 @@ interface CardBackArtProps {
   /** The selected player's tag. Only the Monogram back draws it (S without one). */
   tag?: string
   invertDarkModeColors?: boolean
+  /** Draw it from the bitmap layers on every platform, not only where cardBackPlatform.ts says (Home's rows: see PreviewCards). */
+  bitmap?: boolean
 }
 
 /** One card back in the chosen style: the one place a style picks its art, for the board, Home's fan and the Settings previews.
- * Where cardBackPlatform.ts says so (Android), from the pre-rasterized layers (BitmapCardBack), else the live SVG. */
-export function CardBackArt({ backStyle, colors, width, height, tag, invertDarkModeColors }: CardBackArtProps) {
-  if (backStyle === 'monogram') return <MonogramCardBack colors={colors} width={width} height={height} monogram={monogramFor(tag)} invertDarkModeColors={invertDarkModeColors} />
-  const bitmap = BITMAP_CARD_BACKS ? bitmapBackSources(backStyle, colors, invertDarkModeColors, width) : null
+ * Where cardBackPlatform.ts says so (Android), or `bitmap` asks, from the pre-rasterized layers (BitmapCardBack), else the live SVG. */
+export function CardBackArt({ backStyle, colors, width, height, tag, invertDarkModeColors, bitmap: preferBitmap = BITMAP_CARD_BACKS }: CardBackArtProps) {
+  if (backStyle === 'monogram') return <MonogramCardBack colors={colors} width={width} height={height} monogram={monogramFor(tag)} invertDarkModeColors={invertDarkModeColors} bitmap={preferBitmap} />
+  const bitmap = preferBitmap ? bitmapBackSources(backStyle, colors, invertDarkModeColors, width) : null
   if (bitmap) return <BitmapCardBack sources={bitmap} colors={colors} width={width} height={height} invertDarkModeColors={invertDarkModeColors} />
   // The geometric back never carries the tag any more: that is the Monogram back's job.
   if (backStyle === 'geometric') return <CardBack colors={colors} width={width} height={height} invertDarkModeColors={invertDarkModeColors} />

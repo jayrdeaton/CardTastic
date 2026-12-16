@@ -50,6 +50,23 @@ describe('HeroCards', () => {
     expect(withRepeat).toHaveBeenCalledTimes(2)
   })
 
+  // A shadow on a view with no solid background has no shape iOS can use (React Native gives it a shadowPath only over an
+  // opaque background), so iOS worked out each card's from its pixels, in a pass of its own, on every frame of the wave.
+  it('gives each shadowed card a solid background', async () => {
+    await render(<HeroCards />)
+    const styles: { shadowOpacity?: number; backgroundColor?: unknown }[] = []
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== 'object') return
+      const { props, children } = node as { props?: { style?: unknown }; children?: unknown[] }
+      styles.push(StyleSheet.flatten(props?.style as never) ?? {})
+      for (const child of children ?? []) walk(child)
+    }
+    walk(screen.toJSON())
+    const shadowed = styles.filter((style) => (style.shadowOpacity ?? 0) > 0)
+    expect(shadowed).toHaveLength(HERO_FAN_CARDS.length)
+    for (const style of shadowed) expect(style.backgroundColor).toMatch(/^#[0-9a-f]{6}$/i)
+  })
+
   it.each([1, 0.8])("lays its row out as the fan's resting box (scale %p)", async (scale) => {
     await render(<HeroCards scale={scale} />)
     // the row is the component's root view

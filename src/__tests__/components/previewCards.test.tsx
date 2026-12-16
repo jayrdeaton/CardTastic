@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
-import { type ImageSourcePropType, PixelRatio } from 'react-native'
+import { type ImageSourcePropType, PixelRatio, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 
 import { CARD_FACE_BITMAPS, SMALL_CARD_FACE_BITMAPS, SMALL_CARD_FACE_PIXEL_WIDTH } from '@/components/cardFaceBitmaps'
 import { PreviewCards, smallFaces } from '@/components/PreviewCards'
@@ -16,9 +16,15 @@ jest.mock('@/hooks/useSettings', () => {
   return { useSettings: () => ({ settings: { ...DEFAULT_SETTINGS }, setSettings: jest.fn() }) }
 })
 jest.mock('@/stores/profiles', () => ({ usePlayer: () => ({ profileId: null, profile: null, color: '#e91e63', setColor: jest.fn(), select: jest.fn() }) }))
+const mockBackArt = jest.fn((_props: { bitmap?: boolean; width: number }) => undefined)
 jest.mock('@/components/CardBackArt', () => {
   const { View } = require('react-native')
-  return { CardBackArt: () => <View testID='back-art' /> }
+  return {
+    CardBackArt: (props: { bitmap?: boolean; width: number }) => {
+      mockBackArt(props)
+      return <View testID='back-art' />
+    }
+  }
 })
 const mockPlayingCard = jest.fn((_props: object) => null)
 jest.mock('@/components/PlayingCard', () => ({ ...jest.requireActual('@/components/PlayingCard'), PlayingCard: (props: object) => mockPlayingCard(props) }))
@@ -58,6 +64,15 @@ it.each(twoPlayer.map((game) => [game.id, game.Preview as Preview]))('%s draws i
   expect(all.length).toBeLessThanOrEqual(1 + faces * 2 + backs * 3 + 6)
 })
 
+// A shadow on a view with no solid background has no shape iOS can use (React Native gives it a shadowPath only over an opaque
+// background), so iOS works it out from the pixels in a render pass of its own, on every frame the card is drawn. The backs'
+// shadowed view had none (only the clip inside it did), which cost every frame while Home's Two Player tab scrolled.
+it.each(twoPlayer.map((game) => [game.id, game.Preview as Preview]))('%s gives every shadowed card a solid background', async (_id, Preview) => {
+  const shadowed = (await drawn(Preview)).map((node) => StyleSheet.flatten(node.props?.style as StyleProp<ViewStyle>) ?? {}).filter((style) => Number(style.shadowOpacity ?? 0) > 0)
+  expect(shadowed.length).toBeGreaterThan(0)
+  for (const style of shadowed) expect(style.backgroundColor).toMatch(/^#[0-9a-f]{6}$/i)
+})
+
 // Home's rows draw these cards 15-25pt wide, and iOS decodes a bundled image whole the first time it is drawn: a 288px face
 // for a 75px card was nine times the decoding, on the main thread, as the tab first scrolled. They draw 96px copies of the
 // cards the previews show (twoPlayerPreviewCards.ts); EAS's 1000-asset cap on an update rules out a copy of every face.
@@ -93,6 +108,16 @@ describe('which faces a card draws', () => {
     expect(await at(22, 7)).toBe(SMALL_CARD_FACE_BITMAPS.compact.hearts?.[7])
     expect(await at(60, 7)).toBe(CARD_FACE_BITMAPS.compact.normal.hearts[6])
     expect(await at(22, 2)).toBe(CARD_FACE_BITMAPS.compact.normal.hearts[1])
+  })
+
+  // On iOS a live SVG back parses its paths and draws itself in software on the main thread, and Home builds the Two Player
+  // rows while the hero's wave runs and the player may be scrolling. The setup screen's bigger cards keep the platform's choice.
+  it("draws a row's backs from the bitmap layers, and leaves bigger cards to the platform", async () => {
+    const back = { card: { id: 'b', suit: 'hearts' as const, rank: 7 as const, faceUp: false }, style: {} }
+    await render(<PreviewCards cards={[back]} width={22} />)
+    expect(mockBackArt).toHaveBeenLastCalledWith(expect.objectContaining({ bitmap: true, width: 22 }))
+    await render(<PreviewCards cards={[back]} width={60} />)
+    expect(mockBackArt).toHaveBeenLastCalledWith(expect.objectContaining({ bitmap: undefined, width: 60 }))
   })
 
   it('smallFaces: no more pixels across than the small faces have', () => {
