@@ -256,3 +256,43 @@ Jay, 2026-12-13: "abstract that upstream and do it in every game", of the Stats 
 - **1.5.1 on the App Store: submitted for review 2026-12-15** (Jay), with the retaken 03-daily and 04-win, the redrawn search art and the "a game" What's New. Released automatically once approved.
 - **1.5.1 on Google Play: submitted for review 2026-12-15** (build 11, managed publishing off, so it goes live once approved). Play Console still had 1.2.8's listing and Data safety; the same day Jay changed the app name (it was plain "CardTastic") to `CardTastic: Solitaire & More`, put in 1.3.0's full description and the eight current phone screenshots, and filled in Data safety for the Daily Deals (`store/google-play.md`, Data safety). Content ratings showed "Ratings changed": a rating board changed CardTastic's rating in at least one country on its own, with the detail emailed to jay@infinitetoken.com. Australia (General) and Brazil (All ages) were checked and unchanged; which country changed is not known yet.
 - **Quiet tests (2026-12-15, `.claude/CLAUDE.md`, "Quiet output" and "Timeouts on a busy Mac"):** CardTastic's two act() warnings are fixed. The shell's splash warning (81 of the 84 console blocks) is fixed in shell 0.32.5, installed here the same day: a full run prints nothing now. Asked of Jay, not decided: a test timeout for `@infinitetoken/jest-config/expo` (it sets none, so Jest's 5s; FreeCell's auto-play suite fails past it while a native build runs), and an ignore for the generated `expo-env.d.ts` in `@infinitetoken/eslint-config/expo` (its missing final newline is the one lint warning in every run).
+
+## Code review (2026-12-24)
+
+From the 2026-12-24 review of all eleven released apps. Everything here was found by reading the code, and none of it was reproduced on a device or a simulator. "Reported" marks an item from a reviewer pass that wasn't re-read line by line. `tsc`, ESLint and Jest pass locally (158 suites, 2134 tests).
+
+### Bugs, worst first
+
+- **A Daily Deal network failure is recorded as a failed verification (medium).** In `sendDailyWin` (`src/stores/daily.ts:134-155`), when the server answers 409 the failure of the follow-up `/start` call is swallowed (`.catch(() => null)`) and the code falls through to `runRefused`. `src/redux/dailySlice.ts:101-106` then sets `unsent = null; refused = true`, and `src/components/daily/DailyWinSection.tsx:85` tests `refused` before `result`, so the refused state wins and nothing is left to send again. The senders are `DailyWinSection.tsx:43-46` and `src/components/daily/TodaysDeal.tsx:46`, and `TodaysDeal.tsx:105` has no retry. Fix: treat a failed `/start` as "not sent" and keep `unsent`.
+- **The daily reminder toast navigates after its await no matter what (low, plausible).** In `src/games/shared/useDailyReminder.ts:51-59` the toast's `onPress` awaits and then calls `router.replace` unconditionally, even if the player has moved on in the meantime.
+- **The `daily` URL param is trusted (low).** `src/games/shared/useDailyDeal.ts:32-36` and `src/app/play/[game].tsx:26` take it as given.
+- **`babel.config.cjs` adds the worklets plugin a second time (low).** babel-preset-expo already adds it.
+
+### Copies of shared code
+
+- **AsyncStorage Jest stub.** The same seven-line stub as AlphaTastic, Lumber and SlingScan, shadowing the in-memory mock `@infinitetoken/jest-config` already provides. Delete it and use the package's.
+- **BackHandler effects.** Three screens each write their own, and no package has a hook for it. One in `@rific/core` would do.
+- **`commaString`.** `src/utils/commaString.ts` is identical to AlphaTastic's and HexFleet's, and wrong for decimals (`1234.5678` gives `1,234.5,678`). One fixed copy belongs in `@rific/core`.
+- **Jest mocks.** The reanimated, gesture-handler, expo-router and worklets mocks are written per app (seven to nine variants of each across the fleet). They belong in `@infinitetoken/jest-config`.
+- **`PassCover`.** `src/games/table/PassCover.tsx` here and `src/shared/turns/PassCover.tsx` in AtlasTastic share most of their lines. It belongs in a `@tastic` package.
+- **`SEGMENT_THEME`.** `src/components/segmentedButtons.ts:11` defines `{ roundness: 3.8 }`. `@rific/feedback-press` 0.15.1 ships it.
+- **Settings rows.** Hand-copied at `src/components/SettingsSections.tsx:144,219`, and the `toggleButton` style at `:291-295` lacks the press reach the other apps' rows have (`marginHorizontal: -12`, `paddingHorizontal: 12`).
+- **`SettingsSection`.** Duplicated with AlphaTastic and Crumby (reported).
+- **`toastStackFrame`.** `src/components/ThemedToaster.tsx:8-37` has its own, with the older placement inside the title band. The shell's puts toasts below the header (Jay, 2026-12-17). See the decision below.
+- **`useFrozenWhileHidden`.** The copy here is the shell's. The shell doesn't export it yet, so the export comes first.
+
+Not a copy: `src/engine/*.ts` are thin re-exports of `@tastic/cardtastic-engine`.
+
+### Drift from the fleet
+
+- **Deploy workflow.** `deploy.yml` comes in two variants across the seven apps that have one, runs the tests twice per deploy, and runs on Node 22 while Vercel builds on a newer Node (there is no `engines` field or `.nvmrc`). One reusable workflow would cover all seven.
+- **`EXPO_PUBLIC_ENABLE_DEV_TOOLS`.** Set in `eas.json` and read nowhere.
+- **`.gitignore`.** Lacks `*.ipa`, `*.apk`, `*.aab`, `coverage` and `.env`, and is one of eleven variants across the fleet. It is a fingerprint input, so change it only alongside a native build.
+- **Lint rules.** The feedback-press rule is off here. See the decision below. (The ban on hud's main entry, here and in AlphaTastic, is deliberate and not drift: these two apps don't install what that entry pulls in.)
+- **Packages behind.** Done 2026-12-27, with @tastic/shell 0.45.1 (`.claude/CLAUDE.md`, "Shell 0.45.1"). Both fingerprints moved, so phones need a new build.
+
+### Decided by Jay (2026-12-27)
+
+- **A pre-1.4.0 save with no `run` keeps counting as the Daily's.** `isDailySave` (`src/stores/gameInProgress.ts:58-63`) stays as it is.
+- **Feedback-press lint rule: on for every app, through `@infinitetoken/eslint-config`.** It is on in AtlasTastic and Lumber only today.
+- ✅ **Toasts move below the header, like the other packs.** Done 2026-12-27: `ThemedToaster` uses the shell's `toastStackFrame`.
