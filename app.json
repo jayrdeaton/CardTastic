@@ -3,7 +3,7 @@
     "name": "CardTastic",
     "slug": "Solitaire",
     "scheme": "cardtastic",
-    "version": "1.5.1",
+    "version": "1.6.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
