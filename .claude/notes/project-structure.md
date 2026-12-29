@@ -130,7 +130,7 @@ A scan of every repo that day found about 10% of this app's source lines were co
 - **`useWasteMoves`** (Golf, TriPeaks): the move, the draw and the undo of a game that plays every card onto the waste.
 - **`usePendingFlights`**: the flights waiting for their commit, and the effect that lands them. Both hooks above use it and hand on its `queueFlight` and `clearPendingFlights`: the foundation games' screens use them for their own draw, undo and new deal, Golf and TriPeaks only the second.
 - **`useTapToMove`**: a tap on a card, and the shake when it has nowhere to go (the five foundation games).
-- **`useHint`**: the Hint button, its glide, and whether the deal used one (all seven).
+- **`useHint`**: the Hint button, its glide, and whether the deal used one (those seven, and Spider and Scorpion since later the same day; Pyramid and Aces Up still have their own).
 
 What stayed in the screens, because it really differs: every undo but Golf's and TriPeaks', the stock and its draws in the foundation games, what a win does, FreeCell's toast for a run too long for an empty column (it wraps `completeMove`), and the tap in Golf and TriPeaks. Spider, Scorpion, Pyramid and Aces Up still have their own move code.
 
