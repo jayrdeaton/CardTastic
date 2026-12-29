@@ -96,6 +96,15 @@ const solitaire = {
   previewColor: previewCardBack,
   fonts: CARD_FONTS,
   fontFamily: CARD_FONT_FAMILY,
+  // Its web pages in search results and link previews.
+  seo: {
+    description: 'Twenty card games in one: Klondike, FreeCell, Spider, Pyramid and more solitaire, plus Gin Rummy, Crazy Eights, Speed and War for two players. Free, no ads.',
+    gameDescription: 'One of twenty card games in CardTastic, free in your browser with no ads.',
+    homeName: 'CardTastic: Solitaire & More',
+    // A solitaire game (no seat 2) is searched for with the word after its name: Klondike Solitaire, Spider Solitaire.
+    gameName: (game) => (game.seatTwo ? game.title : `${game.title} Solitaire`),
+    appStoreId: '6824391634'
+  },
   otaVersion: release.otaVersion,
   guide: packGuide
 } satisfies PackDefinition

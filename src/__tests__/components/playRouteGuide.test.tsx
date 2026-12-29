@@ -6,12 +6,11 @@ import Play from '@/app/play/[game]'
 // wait for the player's next ordinary deal.
 
 const mockPlayRoute = jest.fn((_props: { guide?: boolean }) => null)
-jest.mock('@tastic/shell', () => ({ PlayRoute: (props: { guide?: boolean }) => mockPlayRoute(props) }))
+jest.mock('@tastic/shell', () => ({ GamePageTitle: () => null, gameMetadata: jest.fn(), PlayRoute: (props: { guide?: boolean }) => mockPlayRoute(props) }))
 let mockParams: { game: string; daily?: string } = { game: 'klondike' }
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }))
 jest.mock('@/components/portraitOnPhones', () => ({ usePortraitOnPhones: jest.fn() }))
 jest.mock('@/pack', () => ({ games: [] }))
-jest.mock('@/utils/seo', () => ({ GamePageTitle: () => null, gameMetadata: jest.fn() }))
 
 it('opens How to Play over an ordinary game, never over a Daily Deal', async () => {
   await render(<Play />)

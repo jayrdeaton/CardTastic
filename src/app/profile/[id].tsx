@@ -1,10 +1,10 @@
-import { EditProfileRoute } from '@tastic/shell'
+import { EditProfileRoute, PageTitle, screenMetadata } from '@tastic/shell'
 import type { GenerateMetadataFunction } from 'expo-router/server'
 
-import { PageTitle, screenMetadata, screenTitle } from '@/utils/seo'
+import { pack } from '@/pack'
 
-// Kept out of search results (src/utils/seo.tsx). A client route: the static web export has no page per profile
-export const generateMetadata: GenerateMetadataFunction = (_request, { id }) => screenMetadata('Edit Profile', `/profile/${id}`)
+// Kept out of search results (pack.ts's seo). A client route: the static web export has no page per profile
+export const generateMetadata: GenerateMetadataFunction = (_request, { id }) => screenMetadata(pack, 'Edit Profile', `/profile/${id}`)
 
 // One profile's Edit Profile screen is @tastic/shell's (@tastic/profile's EditProfileScreen), pushed from Profiles with the
 // profile's id or 'new': Name, Tag and Color, saved as it's left by any way back. A new profile starts on the seat color
@@ -14,7 +14,7 @@ export const generateMetadata: GenerateMetadataFunction = (_request, { id }) => 
 export default function EditProfile() {
   return (
     <>
-      <PageTitle title={screenTitle('Edit Profile')} />
+      <PageTitle name='Edit Profile' />
       <EditProfileRoute />
     </>
   )
