@@ -9,10 +9,11 @@ import { useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useUndoStack } from '@/games/shared/useUndoStack'
 import { useWasteMoves } from '@/games/shared/useWasteMoves'
 
-// Golf's and TriPeaks' draw and undo, against a stand-in game with a stock, a waste and no board. Both screens' own tests play them for
+// Golf's and TriPeaks' moves, against a stand-in game with a stock, a waste and one column, where any card may be played. Both screens' own tests play them for
 // real; here is only what must hold while cards are still in the air.
 
 interface Board {
+  column: Card[]
   stock: Card[]
   waste: Card[]
 }
@@ -21,9 +22,14 @@ const card = (id: string) => ({ id }) as Card
 const ids = (cards: Card[] | undefined) => cards?.map((c) => c.id)
 const slot = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(10, 20, 40, 60) } as unknown as View
 
-function drawStock({ stock, waste }: Board): Board | null {
+function drawStock({ column, stock, waste }: Board): Board | null {
   if (stock.length === 0) return null
-  return { stock: stock.slice(0, -1), waste: [...waste, stock[stock.length - 1]] }
+  return { column, stock: stock.slice(0, -1), waste: [...waste, stock[stock.length - 1]] }
+}
+
+function tryMove({ column, stock, waste }: Board): Board | null {
+  if (column.length === 0) return null
+  return { column: column.slice(0, -1), stock, waste: [...waste, column[column.length - 1]] }
 }
 
 async function setup(won = false) {
@@ -35,7 +41,8 @@ async function setup(won = false) {
     const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<Board, MoveInfo>>()
     const moves = useWasteMoves<Board>({
       flights,
-      controller: { tryMove: () => null, drawStock },
+      controller: { tryMove, drawStock },
+      resolvePile: (ref, s) => (ref.zone === 'tableau' ? s.column : s.waste),
       undoStackRef,
       setUndoStack,
       session,
@@ -51,11 +58,25 @@ async function setup(won = false) {
   })
   const current = () => result.current
   const landAll = () => act(async () => flight.flyTo.mock.calls.splice(0).forEach(([, , onArrived]) => onArrived()))
-  await act(async () => current().flights.commitState({ stock: [card('a'), card('b'), card('c')], waste: [card('start')] }))
+  await act(async () => current().flights.commitState({ column: [card('under'), card('tapped')], stock: [card('a'), card('b'), card('c')], waste: [card('start')] }))
   return { current, landAll, flight, session, stopWin }
 }
 
 describe('useWasteMoves', () => {
+  it("refuses a second tap's move once the card it was on is gone, instead of playing the one under it", async () => {
+    const t = await setup()
+    const flight = t.flight as unknown as DragFlightHandle
+    const outcomes: boolean[] = []
+    await act(async () => {
+      const { completeMove } = t.current().moves
+      for (let tap = 0; tap < 2; tap++) outcomes.push(completeMove({ zone: 'tableau', index: 0 }, { zone: 'waste', index: 0 }, 'tapped', flight))
+    })
+    expect(outcomes).toEqual([true, false])
+    expect(ids(t.current().flights.state?.column)).toEqual(['under'])
+    expect(t.current().undoStack.map((entry) => entry.move.anchorCardId)).toEqual(['tapped'])
+    expect(t.session.registerMove).toHaveBeenCalledTimes(1)
+  })
+
   it('draws the next card while the last one is still in the air, and an undo takes back only the newest', async () => {
     const t = await setup()
     await act(async () => t.current().moves.handleDrawStock())

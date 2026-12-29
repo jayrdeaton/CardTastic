@@ -33,7 +33,8 @@ let mockFlightMs = FLIGHT_MS
 const mockRegistered = new Set<string>()
 /** Ids the registry is forced to miss even though they are on screen. */
 const mockRegistryMisses = new Set<string>()
-const mockPiles = new Map<number, { cards: Card[]; hiddenCardIds: Set<string>; drag: { onDrop: (to: PileRef, count: number, anchorCardId: string, flight: unknown) => Promise<boolean> | boolean } }>()
+type OnPressCard = (card: Card, indexFromTop: number, measure: () => Promise<{ x: number; y: number }>) => void
+const mockPiles = new Map<number, { cards: Card[]; hiddenCardIds: Set<string>; onPressCard: OnPressCard; drag: { onDrop: (to: PileRef, count: number, anchorCardId: string, flight: unknown) => Promise<boolean> | boolean } }>()
 let mockPileInstance = 0
 
 const mockLog = {
@@ -179,9 +180,9 @@ jest.mock('@/components/PileView', () => {
   const { Pressable: MockPressable, Text: MockText, View: MockView } = require('react-native')
   const { useEffect, useRef } = require('react')
   return {
-    PileView: (props: { cards: Card[]; hiddenCardIds?: Set<string>; onPressCard: (card: Card, indexFromTop: number, measure: () => Promise<{ x: number; y: number }>) => void; drag: never }) => {
+    PileView: (props: { cards: Card[]; hiddenCardIds?: Set<string>; onPressCard: OnPressCard; drag: never }) => {
       const instance = useRef(mockPileInstance++).current
-      mockPiles.set(instance, { cards: props.cards, hiddenCardIds: props.hiddenCardIds ?? new Set(), drag: props.drag })
+      mockPiles.set(instance, { cards: props.cards, hiddenCardIds: props.hiddenCardIds ?? new Set(), onPressCard: props.onPressCard, drag: props.drag })
       const key = props.cards.map((c) => c.id).join(',')
       useEffect(() => {
         const ids = key ? key.split(',') : []
@@ -542,6 +543,24 @@ describe('Golf screen - the win celebration waits for the winning card to fly in
 })
 
 describe('Golf screen - a card never lands without its own flight', () => {
+  it('two taps on a card before the board redraws play that card alone, and its undo flies it back', async () => {
+    // The 7 under the 6 could go onto it, so nothing but the card check refuses the second tap.
+    await mount({ tableau: [[card('clubs', 7), card('hearts', 6)], [card('spades', 11)], [], [], [], [], []], waste: [card('spades', 5)], stock: [] })
+    const column = [...mockPiles.values()].find((pile) => pile.cards.some((c) => c.id === id('hearts', 6)))!
+    await act(async () => {
+      for (let i = 0; i < 2; i++) column.onPressCard(card('hearts', 6), 0, async () => ({ x: 10, y: 10 }))
+    })
+    await flush(FLIGHT_MS * 2)
+    expect(wasteTop()).toBe(id('hearts', 6))
+    expect(screen.getByTestId(`card-${id('clubs', 7)}`)).toBeTruthy()
+
+    const flightsBefore = mockLog.flown.length
+    await undo()
+    await flush(FLIGHT_MS * 2)
+    expect(wasteTop()).toBe(id('spades', 5))
+    expect(mockLog.flown).toHaveLength(flightsBefore + 1)
+  })
+
   it('a card that has no registry entry of its own still flies - to the waste slot - instead of being hidden and just appearing', async () => {
     await mount(TWO_CARDS_LEFT())
     // e.g. a second move landed on top of it in the same commit, so it is no longer the (registered) waste top.

@@ -340,6 +340,7 @@ function GolfScreenInner() {
   const { completeMove, handleDrawStock, handleUndo, clearPendingFlights } = useWasteMoves<GolfState>({
     flights,
     controller,
+    resolvePile,
     undoStackRef,
     setUndoStack,
     session,

@@ -396,6 +396,7 @@ function TriPeaksScreenInner() {
   const { completeMove, handleDrawStock, handleUndo, clearPendingFlights } = useWasteMoves<TriPeaksState>({
     flights,
     controller,
+    resolvePile,
     undoStackRef,
     setUndoStack,
     session,

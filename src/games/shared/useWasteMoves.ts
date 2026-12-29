@@ -44,6 +44,7 @@ export interface WasteMoves {
 export function useWasteMoves<TState extends { waste: Card[] }>({
   flights,
   controller,
+  resolvePile,
   undoStackRef,
   setUndoStack,
   session,
@@ -57,6 +58,8 @@ export function useWasteMoves<TState extends { waste: Card[] }>({
 }: {
   flights: FlightConcurrency<TState>
   controller: Pick<GameController<TState>, 'tryMove' | 'drawStock'>
+  /** A pile's cards on the board given, bottom to top, or null for one this game doesn't have. */
+  resolvePile: (ref: PileRef, state: TState) => Card[] | null
   undoStackRef: RefObject<UndoEntry<TState, MoveInfo>[]>
   setUndoStack: SetUndoStack<UndoEntry<TState, MoveInfo>>
   session: Pick<GameSession, 'registerMove' | 'registerUndo'>
@@ -80,6 +83,10 @@ export function useWasteMoves<TState extends { waste: Card[] }>({
   function applyMove(from: PileRef, to: PileRef, anchorCardId: string): boolean {
     const current = stateRef.current
     if (!current) return false
+    // The card flying is the card the player tapped or grabbed; tryMove only knows positions, so if that card has gone since (a second
+    // tap on it before the board redrew) it would play the one under it, and record it under the first card's id, which its undo then
+    // can't find to fly back. Refuse instead (useCardMoves' own check).
+    if (top(resolvePile(from, current) ?? [])?.id !== anchorCardId) return false
     const result = controller.tryMove(current, { from, to, count: 1 })
     if (!result) return false
     pushUndo(current, { from, to, count: 1, anchorCardId })
