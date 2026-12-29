@@ -6,7 +6,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
 
-import { HintRequest } from '@/components/autoHint'
 import { FaceLoadTrackingContext, LANDED_GHOST_MAX_MS, markGhostPending, useGhostPaintGate, whenCardsSettled } from '@/components/cardFacePaint'
 import { cardLayoutForRow } from '@/components/cardLayout'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
@@ -31,12 +30,11 @@ import { ChainSpec, useWinCascade, WinCascadeGhosts } from '@/components/winning
 import { CHAIN_SEGMENT_DELAY_MS } from '@/components/winning/winCascadeMotion'
 import { SPIDER_RULES } from '@/constants/gameRules'
 import { PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { hintCountFor } from '@/engine/hint'
 import { isDescendingSameSuit, runCountFrom } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
 import { Card } from '@/engine/types'
 import { spiderVariant, type VariantId } from '@/engine/variants'
-import { showNoHintToast } from '@/games/shared/gameToasts'
 import { liftTappedRun, peelInAir } from '@/games/shared/inAirRun'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
@@ -46,7 +44,7 @@ import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
 import { useDerivedWinCheck } from '@/games/shared/useDerivedWinCheck'
 import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
@@ -321,17 +319,6 @@ function SpiderScreenInner() {
   // mirror of the ref, which handleUndo's own guard reads) only feeds the win celebration's `settled` flag.
   const { state, stateRef, commitState, flying, beginFlying, endFlying, shrinkLanding, landingCount, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = useFlightConcurrency<SpiderState>()
   const [history, setHistory, historyRef] = useUndoStack<HistoryEntry>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: SpiderState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useDerivedWinCheck's own hintsUsedRef param), to
-  // decide whether this win counts toward the "wins without hint" stat/achievement. Reset
-  // alongside `history` in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
 
   // Width the board may occupy - net of the side-chrome gutters in the wide (landscape) layout; the plain window width
@@ -344,7 +331,8 @@ function SpiderScreenInner() {
   // useTableauMaxHeight's own doc comment).
   const tableauMaxHeight = useTableauMaxHeight(cardWidth)
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
+  // Every move here is from column to column, so a hint's pile is always a column.
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile: (ref, s) => s.tableau[ref.index] ?? null, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   const dealTokenRef = useRef(0)
@@ -602,8 +590,7 @@ function SpiderScreenInner() {
       const seed = daily?.seed ?? dealSeed(dealt, winnable)
       const s = ctrl.newGame(seed)
       setHistory([])
-      setHint(null)
-      hintsUsedRef.current = false
+      resetHints()
       resetFlightConcurrency()
       resetSweepClaims()
       retireSequenceFlights()
@@ -639,8 +626,7 @@ function SpiderScreenInner() {
     const suits = saved.config === 1 || saved.config === 2 || saved.config === 4 ? saved.config : settings.spiderSuits
     setNumSuits(suits)
     setHistory(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
     resetSweepClaims()
     retireSequenceFlights()
@@ -1363,30 +1349,6 @@ function SpiderScreenInner() {
   })
 
   if (!ready || !state) return <GameLoading />
-
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(controller, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed(variant)
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const { from, to, count } = result.move
-      const source = state.tableau[from.index]
-      void playHintGlide({ moving: source.slice(source.length - count), dest: state.tableau[to.index], destFanned: true, slot: to, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
 
   function pushHistory(prev: SpiderState, move: MoveInfo | null) {
     setHistory((h) => [...h, { state: prev, move }])

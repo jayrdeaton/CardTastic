@@ -8,13 +8,11 @@
 // (one card onto each of the last 3 columns, whenever the player likes) rather than Spider's
 // repeated 10-card-per-round stock, so its own UI is a single tappable packet, not a fan.
 import { useVibration } from '@rific/feedback-press'
-import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { HintRequest } from '@/components/autoHint'
 import { markGhostPending } from '@/components/cardFacePaint'
 import { cardLayoutForRow } from '@/components/cardLayout'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
@@ -36,12 +34,11 @@ import { PipFireworks } from '@/components/winning/PipFireworks'
 import { ChainSpec, useWinCascade, WinCascadeGhosts } from '@/components/winning/WinCascadeLayer'
 import { SCORPION_RULES } from '@/constants/gameRules'
 import { PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { hintCountFor } from '@/engine/hint'
 import { alwaysValidRun, runCountFrom } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
 import { Card } from '@/engine/types'
 import { scorpionVariant, type VariantId } from '@/engine/variants'
-import { showNoHintToast } from '@/games/shared/gameToasts'
 import { liftTappedRun, peelInAir } from '@/games/shared/inAirRun'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
@@ -51,7 +48,7 @@ import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
 import { useDerivedWinCheck } from '@/games/shared/useDerivedWinCheck'
 import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
@@ -106,7 +103,6 @@ export default withGameProviders(ScorpionScreenInner)
 
 function ScorpionScreenInner() {
   const { styles, dropZones, recordDealWon, recordDealAbandoned, recordHintUsed, recordUndoUsed } = useGameScreenBasics(makeStyles)
-  const { info: infoToast } = useToast()
   const { settings } = useDealSettings()
   // The stock variant the in-progress deal was actually dealt with - deliberately not re-derived
   // from `settings` every render, same reasoning SpiderScreen's own `numSuits` state has: a
@@ -145,20 +141,10 @@ function ScorpionScreenInner() {
   // shape for that, so it's recorded as `move: null` and handleUndo detects that case itself (see
   // runUndoStockDeal), same convention as Spider's own stock deal.
   const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<ScorpionState>>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: ScorpionState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useDerivedWinCheck's own hintsUsedRef param), to
-  // decide whether this win counts toward the "wins without hint" stat/achievement. Reset alongside
-  // the undo stack in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
+  // Every move here is from column to column, so a hint's pile is always a column.
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile: (ref, s) => s.tableau[ref.index] ?? null, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   const dealTokenRef = useRef(0)
@@ -254,8 +240,7 @@ function ScorpionScreenInner() {
     const seed = daily?.seed ?? dealSeed(dealt, settings.winnableDeals)
     const s = ctrl.newGame(seed)
     setUndoStack([])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
     pendingFlightRef.current = []
     pendingStockDealRef.current = []
@@ -286,8 +271,7 @@ function ScorpionScreenInner() {
     // setting.
     setAssistedStock(assisted)
     setUndoStack(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
     pendingFlightRef.current = []
     pendingStockDealRef.current = []
@@ -565,30 +549,6 @@ function ScorpionScreenInner() {
   useSaveInProgressBackstop(!!state && !won && !stuck, () => {
     if (state && !won && !stuck) saveGameInProgress('scorpion', { state, undoStack, moves: session.moves, elapsedSeconds: session.getElapsed(), run: session.getRun(), config: assistedStock ? 1 : 0 })
   })
-
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(controller, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed(variant)
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const { from, to, count } = result.move
-      const source = state.tableau[from.index]
-      void playHintGlide({ moving: source.slice(source.length - count), dest: state.tableau[to.index], destFanned: true, slot: to, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
 
   function pushUndo(prev: ScorpionState, move: MoveInfo | null) {
     setUndoStack((stack) => [...stack, { state: prev, move }])
