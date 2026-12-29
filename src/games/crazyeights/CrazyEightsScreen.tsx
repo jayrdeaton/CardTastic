@@ -9,7 +9,6 @@
 // discard.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
-import { useKeepAwake } from '@rific/core'
 import { Pressable } from '@rific/feedback-press'
 import { type Card, cardColor, CardSizeProvider, rankLabel, type Suit, SUIT_SYMBOLS } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
@@ -62,7 +61,6 @@ const SUIT_NAMES: Record<Suit, string> = { spades: 'Spades', hearts: 'Hearts', c
 const SUIT_BUTTON = 56
 
 export function CrazyEightsScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

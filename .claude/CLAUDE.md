@@ -185,7 +185,7 @@ Rules that cross all of it (`notes/project-structure.md`):
 ## Haptics and Keep Awake (`notes/haptics-and-keep-awake.md`)
 
 - **A card buzzes when it is played, never when it lands.** A tap's only buzz is the `Pressable`'s at touch-down. Deals and auto-play click and buzz on a steady beat. `useCardSounds.ts` has the full list.
-- `GameChrome` keeps every solitaire screen awake, and the tables call `useKeepAwake('game')` themselves, unless the setting is off.
+- The shell's `PlayRoute` keeps the screen on over every game, unless the setting is off. A game's screen never calls `useKeepAwake` itself.
 
 ## Players and profiles (`notes/players-and-profiles.md`)
 

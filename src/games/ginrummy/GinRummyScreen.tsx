@@ -5,7 +5,6 @@
 // who to hand it to and what was just played; Ready shows the new player their hand. Every card is one view the whole
 // time it's on the table (games/table/TableCards.tsx), so a card visibly goes from the stock to a hand to the discard.
 
-import { useKeepAwake } from '@rific/core'
 import { type AnyCard, CardSizeProvider, type Suit } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
@@ -53,7 +52,6 @@ const PILE_DRAWN = 3
 const SUIT_ORDER: Suit[] = ['spades', 'hearts', 'clubs', 'diamonds']
 
 export function GinRummyScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

@@ -4,7 +4,6 @@
 // Every card is one view the whole time it's on the table (games/table/TableCards.tsx), so a card visibly goes from the
 // stock to a hand to its spot, and the card it covers comes up into the hand.
 
-import { useKeepAwake } from '@rific/core'
 import { type Card, CardSizeProvider, rankLabel } from '@tastic/cards'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
@@ -45,7 +44,6 @@ const RESULT_MS = 1000
 const PILE_DRAWN = 3
 
 export function TrashScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

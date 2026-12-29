@@ -6,7 +6,6 @@
 // view from the deal until the match ends (games/table/TableCards.tsx): a card goes from a draw pile to a hand to a
 // center pile, and from a side pile to a center pile, as the same view.
 
-import { useKeepAwake } from '@rific/core'
 import { CardSizeProvider } from '@tastic/cards'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
@@ -50,7 +49,6 @@ const RESULT_DELAY_MS = MOVE_MS + 500
 const PILE_DRAWN = 3
 
 export function SpeedScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

@@ -8,7 +8,6 @@
 // the whole time it's on the table (games/table/TableCards.tsx), so a card visibly goes from the stock to a hand to the
 // discard.
 
-import { useKeepAwake } from '@rific/core'
 import { type AnyCard, CardSizeProvider } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
@@ -60,7 +59,6 @@ const WILD_BADGE = 18
 type CrownsPlayer = TablePlayer
 
 export function FourCrownsScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

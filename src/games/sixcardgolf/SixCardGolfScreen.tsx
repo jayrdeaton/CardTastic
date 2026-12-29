@@ -3,7 +3,6 @@
 // players and never turns (games/table/gridLayout.ts). Every card is one view the whole time it's on the table
 // (games/table/TableCards.tsx), so a card visibly goes from the stock to a hand to a grid to the discard.
 
-import { useKeepAwake } from '@rific/core'
 import { CardSizeProvider } from '@tastic/cards'
 import { useOverlayCardColors } from '@tastic/hud/chrome'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
@@ -47,7 +46,6 @@ const REVEAL_MS = 1400
 const PILE_DRAWN = 3
 
 export function SixCardGolfScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

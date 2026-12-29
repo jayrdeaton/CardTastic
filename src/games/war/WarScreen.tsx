@@ -4,7 +4,6 @@
 // off the decks is one view from the moment it leaves its deck until a won battle has carried it under its winner's
 // (games/table/TableCards.tsx).
 
-import { useKeepAwake } from '@rific/core'
 import { type Card, CardSizeProvider } from '@tastic/cards'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -48,7 +47,6 @@ const RESULT_DELAY_MS = COLLECT_MOVE_MS + 300
 type Departure = { key: number; player: PlayerIndex; cards: Card[] }
 
 export function WarScreen() {
-  useKeepAwake('game')
   const { settings } = useSettings()
   const dispatch = useDispatch()
   const { width, height, onLayout } = useTableSize()

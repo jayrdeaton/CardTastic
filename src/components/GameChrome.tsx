@@ -1,4 +1,3 @@
-import { useKeepAwake } from '@rific/core'
 import { Pressable, withFeedback } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
 import { ConfirmDialog, CornerActionButtons } from '@tastic/hud/chrome'
@@ -353,12 +352,6 @@ export function GameChrome({ title, subtitle, onNewGame, onUndo: undoMove, onUnd
   }, HINT_HOLD_REPEAT_MS)
   const { scrollProps, holdHeight, boardKey } = useBoardScroll(movesCount)
   const { settings } = useSettings()
-  // Keeps the screen from dimming and locking while a match is up, unless Keep Awake is off in
-  // Settings (read live, so the toggle applies mid-match). Expo only does this by itself in
-  // development builds, and the OS auto-lock only counts screen touches, so a long think on a turn
-  // could let a release build lock mid-match. The setting and the expo-keep-awake module are
-  // @rific/core's, from _layout.tsx's KeepAwakeBridge.
-  useKeepAwake('game')
   // The pack's How to Play cards, over the first solitaire game started.
   const guideCovering = useGuideCovering()
   const dialogOpen = settingsOpen || rulesOpen || guideCovering
