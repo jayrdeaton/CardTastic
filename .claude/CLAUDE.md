@@ -225,7 +225,7 @@ Rules that cross all of it (`notes/project-structure.md`):
 ## Web (`notes/web.md`)
 
 - Served at games.infinitetoken.com/cardtastic/, through the hub's proxy. The base URL comes from `WEB_BASE_URL` in `app.config.ts` and **never goes in `app.json`**, where it would reach native builds.
-- Every page's title, description and link preview come from `src/utils/seo.tsx`. A new game needs its description there.
+- Every page's title, description and link preview come from `seo` in `src/pack.ts`, through `@tastic/shell`. A new game needs adding to the description there.
 - Export games one at a time with `--clear`.
 - Scrollers run to the window's edge, so a desktop scrollbar sits there.
 - **Every web page carries Safari's App Store banner** through its metadata (`itunes: { appId }`). The ID is this app's own.
