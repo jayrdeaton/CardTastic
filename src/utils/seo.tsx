@@ -21,6 +21,8 @@ const HOME_NAME = 'CardTastic: Solitaire & More'
 /** A game's name in its page's title. A solitaire game (no seat 2) is searched for with the word after its name:
  *  Klondike Solitaire, Spider Solitaire. */
 const gameName = (game: Game) => (game.seatTwo ? game.title : `${game.title} Solitaire`)
+/** Its App Store listing, which Safari on an iPhone or iPad offers in a banner over every page (page, below) */
+export const APP_STORE_ID = '6824391634'
 
 type Game = (typeof games)[number]
 
@@ -44,6 +46,7 @@ function page({ title, description, path, index = true }: { title: string; descr
     alternates: { canonical: url },
     openGraph: { type: 'website', siteName: SITE_NAME, title, description, url, images: [OG_IMAGE] },
     twitter: { card: 'summary_large_image', title, description, images: [OG_IMAGE.url] },
+    itunes: { appId: APP_STORE_ID },
     ...(index ? {} : { robots: 'noindex' })
   }
 }
