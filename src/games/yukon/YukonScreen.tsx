@@ -1,16 +1,12 @@
-import { useVibration } from '@rific/feedback-press'
-import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
-import { runMove } from '@tastic/cardtastic-engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { HintRequest } from '@/components/autoHint'
 import { cardLayoutForRow } from '@/components/cardLayout'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
 import { dealStaggerMs, paceFaceUpDeal } from '@/components/dealing/dealSpring'
 import { measureView } from '@/components/dealing/measureView'
-import { DragFlightHandle, useDragGhost } from '@/components/dragdrop/DragGhostLayer'
+import { useDragGhost } from '@/components/dragdrop/DragGhostLayer'
 import { DropZone } from '@/components/dragdrop/DropZone'
 import { GAME_CONTENT_PADDING, GameChrome } from '@/components/GameChrome'
 import { useGameLayout } from '@/components/gameLayout'
@@ -26,29 +22,29 @@ import { ChainSpec, useWinCascade, WinCascadeGhosts } from '@/components/winning
 import { YUKON_RULES } from '@/constants/gameRules'
 import { AutoCompleteStep, findSafeAutoPlay, isFullyAutoCompletable, nextAutoCompleteMove } from '@/engine/autoFoundation'
 import { FOUNDATION_SUITS, suitIndex } from '@/engine/foundation'
-import { AccessibleCard, PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { PileRef } from '@/engine/gameTypes'
+import { hintCountFor } from '@/engine/hint'
 import { alwaysValidRun, runCountFrom, top } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
 import { Card } from '@/engine/types'
 import { useCascadeFeedback } from '@/games/shared/cascadeFeedback'
 import { FoundationCell } from '@/games/shared/FoundationCell'
-import { showNoHintToast } from '@/games/shared/gameToasts'
-import { liftTappedRun, peelInAir } from '@/games/shared/inAirRun'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
 import { useAutoFinish } from '@/games/shared/useAutoFinish'
 import { useAutoFoundationCascade } from '@/games/shared/useAutoFoundationCascade'
+import { useCardMoves } from '@/games/shared/useCardMoves'
 import { useColumnHandlers } from '@/games/shared/useColumnHandlers'
 import { useDailyDeal } from '@/games/shared/useDailyDeal'
 import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
 import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useFoundationWinCheck } from '@/games/shared/useFoundationWinCheck'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
+import { useTapToMove } from '@/games/shared/useTapToMove'
 import { useUndoStack } from '@/games/shared/useUndoStack'
 import { useWinReveal } from '@/games/shared/useWinReveal'
 import { WinBanner } from '@/games/shared/WinBanner'
@@ -71,10 +67,10 @@ const DECK_PLACEHOLDER_CARD: Card = { id: 'yukon-deck-origin', suit: 'spades', r
 // Widens the default MoveInfo|null undo-entry shape (see undoTypes.ts): `primary` is the move this
 // entry takes back. Every real Yukon move (unlike Klondike's stock draws) has a genuine card to fly,
 // so - mirroring this file's pre-existing non-nullable UndoEntry<YukonState, MoveInfo> choice -
-// `primary` stays non-nullable; applyMove always has a real MoveInfo in hand. Every move, an
+// `primary` stays non-nullable; useCardMoves always has a real MoveInfo in hand. Every move, an
 // auto-played one included, now pushes its own entry, so `cascaded` is always empty for a new entry.
 // It is kept only for saves written before that, when each SILENT auto-play-to-foundation move (see
-// applyMove's `opts.silent`) was folded into the entry of the move that set it off, in the order
+// useCardMoves' `opts.silent`) was folded into the entry of the move that set it off, in the order
 // they happened, and one Undo took them all back - undoing such a legacy `primary` still reverse-
 // animates every one of them (see groupCascadedByFoundation and the pendingCascadeUndoRef effect),
 // or they'd just silently snap back along with the rest of the board.
@@ -121,7 +117,6 @@ export default withGameProviders(YukonScreenInner)
 
 function YukonScreenInner() {
   const { styles, dropZones, recordDealWon, recordDealAbandoned, recordHintUsed, recordUndoUsed } = useGameScreenBasics(makeStyles)
-  const { info: infoToast } = useToast()
   const { settings } = useSettings()
   // No draw-count/suit-count-style config to lock at deal time (unlike Klondike/Spider) - a single
   // stable controller for the lifetime of this screen.
@@ -132,22 +127,12 @@ function YukonScreenInner() {
   // PATTERN_OVERLAP_GATE, same as Klondike's own extraction of this bookkeeping). Destructured
   // below so every existing reference to `state`, `commitState`, `flying`, `startFlights`,
   // `settleFlight`, `undoBusyRef`, etc. keeps working unchanged.
-  const { state, stateRef, commitState, flying, beginFlying, endFlying, shrinkLanding, isLanding, landingCount, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = useFlightConcurrency<YukonState>()
+  const flights = useFlightConcurrency<YukonState>()
+  const { state, stateRef, commitState, flying, beginFlying, shrinkLanding, isLanding, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = flights
   // Every Yukon move (tableau->tableau, tableau->foundation) has a real origin/destination to fly -
   // no stock-draw-shaped move that would need a null MoveInfo, unlike Klondike's undo stack. Mirrors
   // FreeCell's own non-nullable UndoEntry<FreeCellState, MoveInfo>.
   const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<YukonState, YukonUndoMove>>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: YukonState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useFoundationWinCheck's own hintsUsedRef param), to
-  // decide whether this win counts toward the "wins without hint" stat/achievement. Reset alongside
-  // the undo stack in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
   // Width the board may occupy - net of the side-chrome gutters in the wide (landscape) layout; the plain window width
   // (capped) in portrait. See gameLayout.ts.
@@ -157,7 +142,7 @@ function YukonScreenInner() {
   const { cardWidth, gap } = cardLayoutForRow(contentWidth - GAME_CONTENT_PADDING * 2, TABLEAU_COLUMNS)
   const tableauMaxHeight = useTableauMaxHeight(cardWidth)
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile, variant: 'yukon', recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
   const dealOriginRef = useRef<View>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
@@ -193,28 +178,14 @@ function YukonScreenInner() {
    * after its real King has been hidden (won-gated, see the foundation row below), at which point
    * that card is no longer CardRegistry-registered at all. */
   const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
-  /** Flights awaiting their post-commit measurement + ghost.flyTo, queued by tap-to-move
-   * (handleCardTap), a tableau drag's own onDrop, undo, and auto-play (firePlay) - a list (not a
-   * single slot), since these can now genuinely overlap (see PATTERN_OVERLAP_GATE, same as
-   * Klondike's own pendingFlightRef): two entries queued in the same commit would otherwise
-   * clobber each other in a single ref slot, permanently stranding whichever one lost. Each entry
-   * carries its own already-created DragFlightHandle (from whichever call site queued it) to
-   * fly/hide once measured, and its own flyingId to remove exactly its own `flying` entry once it
-   * lands - see the [state]-effect below. `gen` is the `dealTokenRef` value
-   * at the moment this flight was queued - re-checked once the async measurement below resolves, so
-   * a flight queued against a game that's since been replaced by "New Game" doesn't measure/land
-   * against the new deal's DOM (card ids are shuffle-independent and reused across deals - see
-   * deck.ts). `to` is the pile the card is headed for, so a foundation landing can fall back to that
-   * pile's own slot container when the card itself can't be measured. */
-  const pendingFlightRef = useRef<{ cardId: string; to: PileRef; gen: number; flyingId: number; flight: DragFlightHandle }[]>([])
   /** A cascade-undo return flight awaiting its post-commit per-card measurement, mirroring
-   * pendingFlightRef's own deferral reasoning - see the [state]-effect below and
-   * groupCascadedByFoundation's doc comment. Independent of pendingFlightRef: the primary card's
+   * usePendingFlights' own deferral reasoning - see the [state]-effect below and
+   * groupCascadedByFoundation's doc comment. Independent of that queue: the primary card's
    * flight and any cascaded cards' return flights animate concurrently (separate providers -
    * DragGhostLayer for the primary, DealLayer's N-independent ghosts for the cascade), not
    * sequentially - each counts as its own completion against activeFlightCountRef (see handleUndo's
    * `startFlights(cascadeGroups.length > 0 ? 2 : 1)`). Stays a single slot (not a list, unlike
-   * pendingFlightRef) - an entry with a cascade is an 'exclusive' undo (see undoGate: it starts only
+   * that queue) - an entry with a cascade is an 'exclusive' undo (see undoGate: it starts only
    * once nothing is in the air, and no other undo starts until it has landed), so at most one
    * cascade-undo op is ever pending at a time; it already
    * carries multiple cards per op via `groups`, which is a different axis (several cards within ONE
@@ -228,14 +199,8 @@ function YukonScreenInner() {
   // together with `flying`'s own per-entry aggregation, since a cascade-undo can be returning cards
   // to MULTIPLE foundations at once as ITS OWN single flying entry wouldn't distinguish.
   const [cascadeFlyingFoundations, setCascadeFlyingFoundations] = useState<Set<number>>(new Set())
-  const vibration = useVibration()
-  const { playCardSound, playInvalidSound, hapticCard } = useCardSoundEffects()
+  const { playCardSound, hapticCard } = useCardSoundEffects()
   const cascadeFeedback = useCascadeFeedback(playCardSound, hapticCard)
-  // Which card (if any) should play its "nowhere to go" shake right now - see handleCardTap and
-  // shakeAnimation.ts. shakeTokenRef only ever counts up, so tapping the same stuck card again
-  // still bumps to a new value and re-triggers the shake instead of being a no-op state update.
-  const [shake, setShake] = useState<{ cardId: string; count: number; token: number } | null>(null)
-  const shakeTokenRef = useRef(0)
 
   function startNewGame() {
     const myToken = ++dealTokenRef.current
@@ -246,10 +211,9 @@ function YukonScreenInner() {
     const seed = daily?.seed ?? dealSeed('yukon', settings.winnableDeals)
     const s = controller.newGame(seed)
     setUndoStack([])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     pendingCascadeUndoRef.current = null
     session.reset(seed)
     setWon(false)
@@ -275,10 +239,9 @@ function YukonScreenInner() {
     finish.suppress()
     cascade.disarm()
     setUndoStack(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     pendingCascadeUndoRef.current = null
     session.restore(saved.moves, saved.elapsedSeconds, saved.run)
     setWon(false)
@@ -407,46 +370,30 @@ function YukonScreenInner() {
     winCascade.startChains(chains, cardWidth, () => setCascadeHandoff({ state: s, piles: handedOff }))
   }
 
-  // Same race as the deal effect above: measuring CardRegistry synchronously right after the
-  // setState in applyMove would find the still-mounted SOURCE card (the destination card's own
-  // registration effect hasn't run yet), so the ghost would "fly" a near-zero distance back to
-  // roughly where it started - indistinguishable from a snap. Deferring to a [state]-keyed effect
-  // guarantees the destination card has already registered by the time this runs.
-  useEffect(() => {
-    if (pendingFlightRef.current.length === 0 || !state) return
-    const pending = pendingFlightRef.current
-    pendingFlightRef.current = []
-    pending.forEach((p) => {
-      ;(async () => {
-        // A foundation's registered top card is the usual landing spot, but if it can't be found (a
-        // later flight to the same pile already buried it) the pile's own slot container is
-        // card-sized and always there - fly to that rather than hiding the ghost and letting the card
-        // simply appear.
-        const landed = (await ghost.cardRegistry.measure(p.cardId)) ?? (p.to.zone === 'foundation' ? await measureView(foundationSlotRefs.current[p.to.index]) : null)
-        // A new game can start while the measurement above is in flight (e.g. tapping "New Game"
-        // mid auto-play-cascade - see maybeAutoPlay). `landed`, if it resolved at all, would then
-        // be measuring an unrelated card in the NEW deal (ids are shuffle-independent and reused
-        // across deals - see deck.ts), so drop this flight instead of landing on a nonsensical
-        // position.
-        if (dealTokenRef.current !== p.gen || !landed) {
-          p.flight.hide()
-          endFlying(p.flyingId)
-          settleFlight()
-          return
-        }
-        p.flight.flyTo(landed.x, landed.y, () => {
-          endFlying(p.flyingId)
-          settleFlight()
-        })
-      })()
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state])
+  // How a move is made, whichever triggered it (a tap, a drop, an auto-play), and the flights waiting for its commit (see useCardMoves).
+  const { completeMove, firePlay, attemptDrop, queueFlight, clearPendingFlights } = useCardMoves<YukonState>({
+    flights,
+    controller: () => controller,
+    resolvePile,
+    pushUndo: (prev, move) => pushUndo(prev, { primary: move, cascaded: [] }),
+    session,
+    checkWin,
+    onPlayerMove: (from, to) => {
+      cascade.afterPlayerMove(to)
+      finish.afterPlayerMove(from)
+    },
+    isCascadeArmed: (): boolean => cascade.isArmed(),
+    ghost,
+    dropZones,
+    cardWidth,
+    dealTokenRef,
+    slotView: (pile) => (pile.zone === 'foundation' ? foundationSlotRefs.current[pile.index] : null)
+  })
 
   // Reverse-animates any auto-played cascade that rode along with the move currently being undone -
   // only ever an entry restored from a save written before auto-plays became their own undo steps
   // (see YukonUndoMove / groupCascadedByFoundation above) - runs independently of,
-  // and concurrently with, the primary flight's own pendingFlightRef effect just above (separate
+  // and concurrently with, the primary flight's own landing (usePendingFlights; separate
   // providers/state, so both animating at once is correct - "everything flies back together").
   // Same measure-after-commit reasoning as every other deferred effect in this file: a cascaded
   // card's own CardRegistry entry only exists once its tableau column's registration effect has
@@ -569,7 +516,7 @@ function YukonScreenInner() {
   }, [state, winRevealed])
 
   // Auto-play-to-foundation: the cascade only ever follows the player's own play of a card to a foundation - see
-  // useAutoFoundationCascade for the trigger model (afterPlayerMove, called from applyMove below; any
+  // useAutoFoundationCascade for the trigger model (afterPlayerMove, called from onPlayerMove above; any
   // other move of theirs stops it), and engine/autoFoundation.ts for the two mechanisms computeNextStep composes.
   // Declared here, just above the hook call that uses them, rather than lower in the component
   // (Klondike/FreeCell's equivalent functions are declared further down and still lint clean there,
@@ -585,38 +532,6 @@ function YukonScreenInner() {
     if (!controller.accessibleCards) return null
     const entry = isFullyAutoCompletable(controller, s) ? nextAutoCompleteMove(controller, s) : findSafeAutoPlay(controller.accessibleCards(s), s.foundation)
     return entry ? { kind: 'play', entry, to: { zone: 'foundation', index: suitIndex(entry.card.suit) } } : null
-  }
-
-  // Mirrors handleCardTap's tail, but there's no tap event to supply an origin - it has to measure
-  // the card's current position itself, which is the one place this feature has an await gap
-  // before applying its move (every other mutator here either has no await at all, or - like
-  // handleUndo - captures everything it needs from the pre-move state synchronously first). Guard
-  // against something else changing state during that gap by snapshotting stateRef before the
-  // await and bailing if it no longer matches after. Claims a flight slot up front (see
-  // activeFlightCountRef's own doc comment) - mirrors handleCardTap/tableau onDrop's identical
-  // undoBusyRef gate, even though the cascade hook's own isBusy check already keeps this from being
-  // invoked while undo is running - belt and suspenders against the same race those two guard.
-  // Resolves once the move is COMMITTED (true) or refused (false), not when it lands - which is what
-  // lets the cascade (and the finish) send the next card while this one is still flying. `stillWanted` is
-  // re-checked after the measurement too: whichever automation sent this card - the cascade (its isArmed, the
-  // default) or the finish (its isAllowed, which useAutoFinish passes) - may have been ended meanwhile by the
-  // player's move elsewhere, an undo or a new deal.
-  async function firePlay(entry: AccessibleCard, to: PileRef, stillWanted: () => boolean = () => cascade.isArmed()): Promise<boolean> {
-    if (undoBusyRef.current) return false
-    startFlights(1)
-    const stateAtStart = stateRef.current
-    const origin = await ghost.cardRegistry.measure(entry.card.id)
-    if (!origin || stateRef.current !== stateAtStart || undoBusyRef.current || !stillWanted()) {
-      settleFlight()
-      return false
-    }
-    const flight = ghost.show({ cards: [entry.card], offsetStep: 0, cardWidth }, { x: origin.x, y: origin.y })
-    if (!completeMove(entry.ref, to, 1, entry.card.id, flight, { silent: true })) {
-      flight.hide()
-      settleFlight()
-      return false
-    }
-    return true
   }
 
   const cascade = useAutoFoundationCascade<YukonState>({
@@ -673,37 +588,13 @@ function YukonScreenInner() {
     if (state && !won && !stuck) saveGameInProgress('yukon', { state, undoStack, moves: session.moves, elapsedSeconds: session.getElapsed(), run: session.getRun() })
   })
 
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(controller, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed('yukon')
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const { from, to, count } = result.move
-      const source = resolvePile(from) ?? []
-      void playHintGlide({ moving: source.slice(source.length - count), dest: resolvePile(to) ?? [], destFanned: to.zone === 'tableau', slot: to, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
-
   function pushUndo(prev: YukonState, move: YukonUndoMove) {
     setUndoStack((stack) => [...stack, { state: prev, move }])
   }
 
   // Mirrors handleCardTap's forward flight, just in reverse: the card(s) being undone are still
   // sitting wherever the move left them (`move.to`) - measure that real position before reverting
-  // (the pendingFlightRef effect above can only measure a DESTINATION once it's committed and
+  // (usePendingFlights can only measure a DESTINATION once it's committed and
   // re-rendered, so the ORIGIN has to be captured here, synchronously against the still-current
   // state), then revert and mark `move.from` as incoming so it flies the rest of the way there
   // exactly like a fresh move would. Undo holds mutual exclusion with every non-undo action (see
@@ -775,7 +666,7 @@ function YukonScreenInner() {
     const gen = dealTokenRef.current
 
     // Resolved against stateRef.current, not the render-closure `state` - same reasoning as
-    // applyMove's identical read (see PATTERN_OVERLAP_GATE). Computed synchronously here, before any
+    // useCardMoves' identical read (see PATTERN_OVERLAP_GATE). Computed synchronously here, before any
     // await, so it's available up front for startFlights' own count below, and each cascaded card is
     // still findable on its real foundation pile right now, whereas after the revert later in this
     // function it (may) no longer be there at all.
@@ -822,7 +713,7 @@ function YukonScreenInner() {
       if (peeled) shrinkLanding(primary.to, movingCards.length)
       const flyingId = beginFlying(primary.from, primary.count)
       commitState(prevState)
-      pendingFlightRef.current.push({ cardId: primary.anchorCardId, to: primary.from, gen, flyingId, flight })
+      queueFlight({ cardId: primary.anchorCardId, to: primary.from, gen, flyingId, flight })
     } else {
       commitState(prevState)
       settleFlight() // primary: nothing to fly, settles immediately
@@ -833,83 +724,6 @@ function YukonScreenInner() {
     }
   }
 
-  // `silent` is for the auto-play-to-foundation feature (see firePlay above): an auto-played card
-  // isn't a player decision, so it doesn't arm the cascade or start the finish, but it counts as a move
-  // like any other (so Auto-Move only saves taps) and is its own undo step.
-  function applyMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, opts?: { silent?: boolean }) {
-    // Reads/commits through stateRef.current (see commitState's own doc comment), not the render
-    // closure's `state` - two actions can now be triggered back-to-back before React re-renders
-    // (see PATTERN_OVERLAP_GATE), and each must build its own tryMove on top of whatever the OTHER's
-    // commitState just did, not the same stale board both closures captured.
-    const current = stateRef.current
-    if (!current) return false
-    // The card flying is the card the player tapped or grabbed (or the auto-play chose); tryMove only knows positions, so if
-    // the board moved on since - an auto-play took that very card between the tap and now - it would move whatever now sits
-    // there, under a ghost of a different card. Refuse instead (FreeCell's moveHeadCard check).
-    const sourcePile = resolvePile(from, current)
-    if (sourcePile?.[sourcePile.length - count]?.id !== anchorCardId) return false
-    const result = controller.tryMove(current, { from, to, count })
-    if (result) {
-      const moveInfo: MoveInfo = { from, to, count, anchorCardId }
-      // Every move gets its own undo entry, an auto-played one included (the finish sweep too - it
-      // plays through the same firePlay), so one Undo press takes back one card and the player can
-      // stop exactly where they want (an auto-play used to be folded into the entry of the move that
-      // set it off, see YukonUndoMove).
-      pushUndo(current, { primary: moveInfo, cascaded: [] })
-      commitState(result)
-      // Every move counts, the player\'s or an auto-play\'s: Auto-Move only saves taps, never score.
-      session.registerMove(runMove({ from, to, count }))
-      checkWin(result)
-      // Only the player's own play of a card to a foundation starts the cascade; any other move of theirs
-      // stops it, so a card it uncovers (an ace flipped up on the tableau, say) is theirs to find and play.
-      // The finish follows any move of theirs that leaves the board solved, except one taking a card back off a
-      // foundation (see useAutoFinish).
-      if (!opts?.silent) {
-        cascade.afterPlayerMove(to)
-        finish.afterPlayerMove(from)
-      }
-      return true
-    }
-    return false
-  }
-
-  // Shared tail for every successful move, whichever triggered it (tap-to-move, a manual drag's
-  // drop, or an auto-play) - applies the move, then marks the destination "incoming" and stashes
-  // the anchor card id for the pendingFlightRef effect above to measure and fly the ghost onto,
-  // instead of it just vanishing/appearing at the destination instantly.
-  //
-  // `inAir`: a tapped run's cards still flying in to `from` (inAirRun.ts) - `flight` carries only the cards on the board, and each piece
-  // goes on from mid-air in a flight of its own, landing on top of them.
-  function completeMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, flight: DragFlightHandle, opts?: { silent?: boolean; inAir?: Card[][] }): boolean {
-    if (!applyMove(from, to, count, anchorCardId, opts)) return false
-    const gen = dealTokenRef.current
-    const inAirCount = (opts?.inAir ?? []).reduce((n, piece) => n + piece.length, 0)
-    pendingFlightRef.current.push({ cardId: anchorCardId, to, gen, flyingId: beginFlying(to, count - inAirCount), flight })
-    if (inAirCount > 0) {
-      // Out of `from`'s landing count, so the cards left there show at once.
-      shrinkLanding(from, inAirCount)
-      const pieces = peelInAir(ghost, opts?.inAir ?? [], cardWidth)
-      startFlights(pieces.length)
-      for (const p of pieces) pendingFlightRef.current.push({ cardId: p.anchorCardId, to, gen, flyingId: beginFlying(to, p.count), flight: p.flight })
-    }
-    return true
-  }
-
-  // A foundation card dragged back down to the tableau (rules.ts's tryMove) - the only drag here that doesn't start on
-  // the tableau, so the only one that runs its own hit test (Klondike's attemptDrop, same shape). Claims its flight
-  // before the hit-test await so undo sees the drop as in flight for its whole duration, and refuses outright while an
-  // undo is running (the drag's ghost just snaps back).
-  async function attemptFoundationDrop(foundationIndex: number, absoluteX: number, absoluteY: number, anchorCardId: string, flight: DragFlightHandle): Promise<boolean> {
-    if (undoBusyRef.current) return false
-    startFlights(1)
-    const target = await dropZones.hitTest(absoluteX, absoluteY)
-    if (!target || undoBusyRef.current || !completeMove({ zone: 'foundation', index: foundationIndex }, target, 1, anchorCardId, flight)) {
-      settleFlight()
-      return false
-    }
-    return true
-  }
-
   function tableauRunCount(colIndex: number, indexFromTop: number): number {
     if (!state) return 0
     // Unlike Klondike/FreeCell (isDescendingAltColor) - Yukon has no run-validity requirement at
@@ -918,9 +732,9 @@ function YukonScreenInner() {
     return runCountFrom(state.tableau[colIndex], indexFromTop, alwaysValidRun)
   }
 
-  // `s` defaults to the render closure's `state`; handleUndo passes stateRef.current (the board as of
-  // right now - another undo may have committed since this render).
-  function resolvePile(ref: PileRef, s: YukonState | null = state): Card[] | null {
+  // A pile's cards on the board given (always stateRef.current's, or the board an effect ran for): never a default of the render's
+  // `state`, which can be a move behind it.
+  function resolvePile(ref: PileRef, s: YukonState | null): Card[] | null {
     if (!s) return null
     switch (ref.zone) {
       case 'tableau':
@@ -932,58 +746,12 @@ function YukonScreenInner() {
     }
   }
 
-  // Tapping any movable card sends it to its best legal destination: a foundation if one exists,
-  // otherwise the tableau pile that buries the fewest cards (see engine/autoMove.ts). Tapping the
-  // same card again re-evaluates from its new position, so a card cycles through its alternatives
-  // one tap at a time rather than needing a separate destination tap.
-  //
-  // The move applies immediately (so game logic/undo never wait on an animation), but the card
-  // that just moved stays hidden at its destination until a ghost copy - shown at the tapped
-  // origin - flies there and lands. cardRegistry.measure() finds that destination position by
-  // measuring the real (already re-rendered) card rather than recomputing pile fan math here,
-  // so the ghost always lands exactly on top of it with no seam.
-  async function handleCardTap(ref: PileRef, cardId: string, measure: () => Promise<{ x: number; y: number }>, indexFromTop?: number) {
-    if (!state || !controller.autoMoveHint) return
-    if (undoBusyRef.current) return // see PATTERN_OVERLAP_GATE - undo still holds full exclusion
-    const move = controller.autoMoveHint(state, ref, cardId)
-    if (!move) {
-      // Nowhere legal to go - shake the card so the tap reads as "received, just stuck" rather
-      // than a dead press, with a short haptic tap alongside (see shakeAnimation.ts). Tapping mid-
-      // stack (indexFromTop > 0) with a valid run below shakes that whole run, not just the one
-      // card under the finger - it's the same "stuck" outcome for all of them. Deliberately never
-      // calls measure() - this branch has no use for the tapped card's position, so it skips
-      // paying for the measurement at all (see PileView.tsx's onPress doc comment).
-      const count = ref.zone === 'tableau' && indexFromTop !== undefined ? Math.max(1, tableauRunCount(ref.index, indexFromTop)) : 1
-      setShake({ cardId, count, token: ++shakeTokenRef.current })
-      vibration.short()
-      playInvalidSound()
-      return
-    }
-
-    // Claimed synchronously before the await below (see PATTERN_OVERLAP_GATE) - so undo (the only
-    // thing that still waits on activeFlightCountRef) sees this tap as in-flight for its whole
-    // duration, not just once completeMove lands one.
-    startFlights(1)
-    // Part of the run may still be flying in to this column (a quick tap right after a move put it there): it goes on from mid-air
-    // (inAirRun.ts).
-    const takeOff = await liftTappedRun({ ghost, from: move.from, count: move.count, measure, pile: () => resolvePile(move.from, stateRef.current), landingCount, cancelled: () => undoBusyRef.current, cardWidth })
-    if (!takeOff) {
-      settleFlight()
-      return
-    }
-
-    // No buzz here: a tap's is its press's own, at touch-down (every card is a feedback-press Pressable).
-    playCardSound()
-    if (!completeMove(move.from, move.to, move.count, cardId, takeOff.flight, { inAir: takeOff.inAir })) {
-      takeOff.flight.hide()
-      settleFlight()
-    }
-  }
+  const { shake, handleCardTap } = useTapToMove({ flights, controller: () => controller, resolvePile, runCount: tableauRunCount, completeMove, ghost, cardWidth })
 
   // Each column's drag config and tap handler, built once so PileView's memo holds: a column re-renders only when it changes.
   const columns = useColumnHandlers(state?.tableau.length ?? 0, dropZones, COLUMN_RUNS, {
     // Claims a flight slot so undo sees the drop as in flight for its whole duration (activeFlightCountRef); refused while an
-    // undo runs (see attemptDrop on why undo holds full mutual exclusion).
+    // undo runs (see useCardMoves on why undo holds full mutual exclusion).
     onDrop: (colIndex, to, count, anchorCardId, flight) => {
       if (undoBusyRef.current) return false
       startFlights(1)
@@ -1032,9 +800,9 @@ function YukonScreenInner() {
                     }}
                     // A foundation card may come back down to the tableau (rules.ts's tryMove) - by drag only, and never
                     // once the deal is won. A move off a foundation stops a running cascade and finish, and never starts
-                    // the finish (applyMove), so it isn't sent straight back up; the player's next move can.
+                    // the finish (useCardMoves), so it isn't sent straight back up; the player's next move can.
                     under={pile[pile.length - 2] ?? null}
-                    onDrop={won ? undefined : (x, y, flight, dragged) => attemptFoundationDrop(i, x, y, dragged.id, flight)}
+                    onDrop={won ? undefined : (x, y, flight, dragged) => attemptDrop({ zone: 'foundation', index: i }, 1, x, y, dragged.id, flight)}
                   />
                 </DropZone>
               )

@@ -4,14 +4,11 @@
 // -recycle stock+waste pair - see rules.ts for the full rules. Architecturally closest to Klondike
 // (same imperative checkWin-after-applyMove flow, same tap-to-move/drag/undo/auto-play shape) -
 // see this file's own comments for exactly where Canfield's rules force real deviations.
-import { useVibration } from '@rific/feedback-press'
-import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { HintRequest } from '@/components/autoHint'
 import { cardLayoutForRow } from '@/components/cardLayout'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
 import { DEAL_STAGGER_MS, dealStaggerMs } from '@/components/dealing/dealSpring'
@@ -42,30 +39,30 @@ import { CANFIELD_RULES } from '@/constants/gameRules'
 import { AutoCompleteStep, isFullyAutoCompletableWithDraws, nextAutoCompleteMoveWithDraws } from '@/engine/autoFoundation'
 import { FOUNDATION_SUITS, suitIndex } from '@/engine/foundation'
 import { AccessibleCard, PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { hintCountFor } from '@/engine/hint'
 import { runCountFrom, top } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
 import { Card } from '@/engine/types'
 import { canfieldVariant } from '@/engine/variants'
 import { useCascadeFeedback } from '@/games/shared/cascadeFeedback'
 import { FoundationCell } from '@/games/shared/FoundationCell'
-import { showNoHintToast } from '@/games/shared/gameToasts'
-import { liftTappedRun, peelInAir } from '@/games/shared/inAirRun'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { createStockQueue, startStockWait, stockWaitTick } from '@/games/shared/stockWait'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
 import { useAutoFinish } from '@/games/shared/useAutoFinish'
 import { useAutoFoundationCascade } from '@/games/shared/useAutoFoundationCascade'
+import { useCardMoves } from '@/games/shared/useCardMoves'
 import { useColumnHandlers } from '@/games/shared/useColumnHandlers'
 import { useDailyDeal, useDealSettings } from '@/games/shared/useDailyDeal'
 import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
 import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useFoundationWinCheck } from '@/games/shared/useFoundationWinCheck'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
+import { useTapToMove } from '@/games/shared/useTapToMove'
 import { useUndoStack } from '@/games/shared/useUndoStack'
 import { useWinReveal } from '@/games/shared/useWinReveal'
 import { WinBanner } from '@/games/shared/WinBanner'
@@ -150,7 +147,6 @@ export default withGameProviders(CanfieldScreenInner)
 
 function CanfieldScreenInner() {
   const { styles, dropZones, recordDealWon, recordDealAbandoned, recordHintUsed, recordUndoUsed } = useGameScreenBasics(makeStyles)
-  const { info: infoToast } = useToast()
   const { settings } = useDealSettings()
   // The draw count the in-progress deal was actually dealt with - deliberately not re-derived from
   // `settings` every render, same reasoning KlondikeScreen's own `klondikeDraw` state has: a
@@ -165,19 +161,9 @@ function CanfieldScreenInner() {
   // each other - PATTERN_OVERLAP_GATE, mirrors KlondikeScreen's identical adoption of this hook).
   // Destructured below so every existing reference to `state`, `commitState`, `flying`,
   // `startFlights`, `settleFlight`, `undoBusyRef`, etc. keeps working unchanged.
-  const { state, stateRef, commitState, flying, beginFlying, endFlying, isLanding, shrinkFlying, shrinkLanding, landingCount, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = useFlightConcurrency<CanfieldState>()
+  const flights = useFlightConcurrency<CanfieldState>()
+  const { state, stateRef, commitState, flying, beginFlying, endFlying, isLanding, shrinkFlying, shrinkLanding, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = flights
   const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<CanfieldState>>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: CanfieldState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useFoundationWinCheck's own hintsUsedRef param), to
-  // decide whether this win counts toward the "wins without hint" stat/achievement. Reset alongside
-  // the undo stack in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
   // Width the board may occupy - net of the side-chrome gutters in the wide (landscape) layout; the plain window width
   // (capped) in portrait. See gameLayout.ts.
@@ -189,7 +175,7 @@ function CanfieldScreenInner() {
   const rowWidth = cardWidth * TOP_ROW_UNITS + gap * (TOP_ROW_UNITS - 1)
   const tableauMaxHeight = useTableauMaxHeight(cardWidth)
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controllerRef.current, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
   const stockViewRef = useRef<View>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, and where the top card sits.
@@ -231,39 +217,16 @@ function CanfieldScreenInner() {
    * after its real top card has been hidden (won-gated, see the foundation row below), at which
    * point that card is no longer CardRegistry-registered at all. */
   const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
-  /** Flights awaiting their post-commit measurement + flight.flyTo, queued by tap-to-move
-   * (handleCardTap), drawing from the stock (handleDrawStock), undo, and auto-play (firePlay/
-   * fireDrawAndPlay) - a list (not a single slot) since these can now genuinely overlap (see
-   * useFlightConcurrency's own PATTERN_OVERLAP_GATE doc comment, mirrors KlondikeScreen's identical
-   * field): two entries queued in the same commit would otherwise clobber each other in a single
-   * ref slot, permanently stranding whichever one lost. Each entry carries its own already-created
-   * DragFlightHandle (from whichever call site queued it - or, for a drag's own drop, handed in via
-   * PileDragConfig.onDrop/DraggableCard's onDrop) to fly/hide once measured, and its own flyingId to
-   * remove exactly its own `flying` entry once it lands - see the [state]-effect below. `viaStock`
-   * measures via stockViewRef (a plain View, not per-card) instead of CardRegistry - only undoing a
-   * stock draw flies back toward the stock; every other destination (including the reserve, on an
-   * undo) is a real per-card-registered pile. `gen` is the dealTokenRef
-   * value at the moment this flight was queued - re-checked once the async measurement below
-   * resolves, so a flight queued against a game that's since been replaced by "New Game" doesn't
-   * measure/land against the new deal's DOM (card ids are shuffle-independent and reused across
-   * deals - see deck.ts). `to` is the pile the card is headed for, so a foundation landing can fall
-   * back to that pile's own slot container when the card itself can't be measured. */
-  const pendingFlightRef = useRef<{ cardId: string; to: PileRef; viaStock?: boolean; gen: number; flyingId: number; flight: DragFlightHandle }[]>([])
   /** Draw-3 stock draws awaiting their post-commit measurement + deal.start() - a list for the same
-   * overlapping-actions reason as pendingFlightRef above. Analogous shape, for the multi-card
+   * overlapping-actions reason as usePendingFlights' own queue. Analogous shape, for the multi-card
    * deal-style flight (see the [state]-effect below and handleDrawStock) - drawnCards is
    * oldest-first, ending with the new top/frontmost card. `gen`/`flyingId` guard the same races
-   * pendingFlightRef's do, above. */
+   * that queue's do. */
   const pendingDealDrawRef = useRef<{ topCardId: string; drawnCards: Card[]; gen: number; flyingId: number }[]>([])
   // Paces the stock taps that had to wait for a flight (see createStockQueue and handleDrawStock).
   const [stockQueue] = useState(createStockQueue)
-  const vibration = useVibration()
-  const { playCardSound, playInvalidSound, hapticCard } = useCardSoundEffects()
+  const { playCardSound, hapticCard } = useCardSoundEffects()
   const cascadeFeedback = useCascadeFeedback(playCardSound, hapticCard)
-  // Which card (if any) should play its "nowhere to go" shake right now - see handleCardTap and
-  // shakeAnimation.ts.
-  const [shake, setShake] = useState<{ cardId: string; count: number; token: number } | null>(null)
-  const shakeTokenRef = useRef(0)
 
   function startNewGame() {
     const myToken = ++dealTokenRef.current
@@ -276,10 +239,9 @@ function CanfieldScreenInner() {
     cascade.disarm()
     finish.suppress()
     setUndoStack([])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     pendingDealDrawRef.current = []
     session.reset(seed)
     setWon(false)
@@ -306,10 +268,9 @@ function CanfieldScreenInner() {
     cascade.disarm()
     finish.suppress()
     setUndoStack(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     pendingDealDrawRef.current = []
     session.restore(saved.moves, saved.elapsedSeconds, saved.run)
     setWon(false)
@@ -420,38 +381,25 @@ function CanfieldScreenInner() {
     winCascade.startChains(chains, cardWidth, () => setCascadeHandoff({ state: s, piles: handedOff }))
   }
 
-  // Same race as the deal effect above: measuring CardRegistry synchronously right after the
-  // setState in applyMove/handleDrawStock would find the still-mounted SOURCE card (the
-  // destination card's own registration effect hasn't run yet), so the ghost would "fly" a
-  // near-zero distance back to roughly where it started - indistinguishable from a snap. Deferring
-  // to a [state]-keyed effect guarantees the destination card has already registered by the time
-  // this runs.
-  useEffect(() => {
-    if (pendingFlightRef.current.length === 0 || !state) return
-    const pending = pendingFlightRef.current
-    pendingFlightRef.current = []
-    pending.forEach((p) => {
-      ;(async () => {
-        // A destination card's registered view is the usual landing spot, but if it can't be found (a
-        // foundation card buried under a later arrival, a waste card already covered by the next
-        // draw) the pile's own slot container is card-sized and always there - fly to that rather than
-        // hiding the ghost and letting the card simply appear. A tableau column has no such container
-        // (its card position depends on the fan), so that one still falls through to the hide.
-        const landed = p.viaStock ? await measureView(stockViewRef.current) : ((await ghost.cardRegistry.measure(p.cardId)) ?? (p.to.zone === 'foundation' ? await measureView(foundationSlotRefs.current[p.to.index]) : p.to.zone === 'waste' ? await measureView(wasteViewRef.current) : null))
-        if (dealTokenRef.current !== p.gen || !landed) {
-          p.flight.hide()
-          endFlying(p.flyingId)
-          settleFlight()
-          return
-        }
-        p.flight.flyTo(landed.x, landed.y, () => {
-          endFlying(p.flyingId)
-          settleFlight()
-        })
-      })()
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state])
+  // How a move is made, whichever triggered it (a tap, a drop, an auto-play), and the flights waiting for its commit (see useCardMoves).
+  const { completeMove, firePlay, attemptDrop, queueFlight, clearPendingFlights } = useCardMoves<CanfieldState>({
+    flights,
+    controller: () => controllerRef.current,
+    resolvePile,
+    pushUndo,
+    session,
+    checkWin,
+    onPlayerMove: (from, to) => {
+      cascade.afterPlayerMove(to)
+      finish.afterPlayerMove(from)
+    },
+    isCascadeArmed: (): boolean => cascade.isArmed(),
+    ghost,
+    dropZones,
+    cardWidth,
+    dealTokenRef,
+    slotView: (pile) => (pile.zone === 'foundation' ? foundationSlotRefs.current[pile.index] : pile.zone === 'waste' ? wasteViewRef.current : pile.zone === 'stock' ? stockViewRef.current : null)
+  })
 
   // Same deferral reasoning as the deal/flight effects above - never measure CardRegistry
   // synchronously inside checkWin itself, since the winning foundation cards' own registration
@@ -519,7 +467,7 @@ function CanfieldScreenInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
-  // Auto-play-to-foundation has two independent halves (applyMove's afterPlayerMove calls). This one, the cascade, only
+  // Auto-play-to-foundation has two independent halves (useCardMoves' onPlayerMove above). This one, the cascade, only
   // ever follows the player's own play of a card to a foundation - see useAutoFoundationCascade for the trigger model (any
   // other move of theirs and a stock draw stop it), and engine/autoFoundation.ts for the two mechanisms computeNextStep
   // composes.
@@ -577,30 +525,6 @@ function CanfieldScreenInner() {
     if (state && !won && !stuck) saveGameInProgress('canfield', { state, undoStack, moves: session.moves, elapsedSeconds: session.getElapsed(), run: session.getRun(), config: canfieldDraw })
   })
 
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(controllerRef.current, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed(variant)
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const { from, to, count } = result.move
-      const source = resolvePile(from) ?? []
-      void playHintGlide({ moving: source.slice(source.length - count), dest: resolvePile(to) ?? [], destFanned: to.zone === 'tableau', slot: to, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
-
   function pushUndo(prev: CanfieldState, move: MoveInfo | null) {
     setUndoStack((stack) => [...stack, { state: prev, move }])
   }
@@ -637,7 +561,7 @@ function CanfieldScreenInner() {
   // The ghost a plain undo of `move` flies back: the cards it takes off `move.to` as `current` has them.
   // A foundation move's own card can sit BURIED under silent auto-plays that landed on the same
   // pile after it, in an entry from a save written before auto-plays became their own undo steps
-  // (see applyMove) - so it is found by id, not assumed to be on top, or the ghost would carry the
+  // (see useCardMoves) - so it is found by id, not assumed to be on top, or the ghost would carry the
   // wrong card.
   function undoGhost(move: MoveInfo, current: CanfieldState) {
     const sourcePile = resolvePile(move.to, current)
@@ -746,71 +670,11 @@ function CanfieldScreenInner() {
       if (peeled) shrinkLanding(move.to, movingCards.length)
       const flyingId = beginFlying(move.from, move.count)
       commitState(prevState)
-      pendingFlightRef.current.push({ cardId: move.anchorCardId, to: move.from, viaStock: move.from.zone === 'stock', gen, flyingId, flight })
+      queueFlight({ cardId: move.anchorCardId, to: move.from, gen, flyingId, flight })
     } else {
       commitState(prevState)
       settleFlight()
     }
-  }
-
-  // `silent` is for the auto-play-to-foundation feature (see firePlay below): an auto-played card
-  // isn't a player decision, so it doesn't arm the cascade or start the finish itself, but it does
-  // count as a move (every move does, so Auto-Move only saves taps, never score). It still pushes its OWN undo entry (the board right
-  // before it), like every other automatic step here (handleDrawStock's sweep draws/recycles,
-  // fireDrawAndPlay), so one Undo takes back exactly one step, with that step's own flight, and the
-  // player can stop anywhere between the move that set a cascade off and its last auto-played card.
-  function applyMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, opts?: { silent?: boolean }) {
-    // Reads/commits through stateRef.current (see commitState's own doc comment), not the render
-    // closure's `state` - two actions can now be triggered back-to-back before React re-renders
-    // (see PATTERN_OVERLAP_GATE), and each must build its own tryMove on top of whatever the OTHER's
-    // commitState just did, not the same stale board both closures captured (mirrors
-    // KlondikeScreen's identical applyMove).
-    const current = stateRef.current
-    if (!current) return false
-    // The card flying is the card the player tapped or grabbed (or the auto-play chose); tryMove only knows positions, so if
-    // the board moved on since - an auto-play took that very card between the tap and now - it would move whatever now sits
-    // there, under a ghost of a different card. Refuse instead (FreeCell's moveHeadCard check).
-    const sourcePile = resolvePile(from, current)
-    if (sourcePile?.[sourcePile.length - count]?.id !== anchorCardId) return false
-    const result = controllerRef.current.tryMove(current, { from, to, count })
-    if (result) {
-      pushUndo(current, { from, to, count, anchorCardId })
-      commitState(result)
-      // Every move counts, the player\'s or an auto-play\'s: Auto-Move only saves taps, never score.
-      session.registerMove(runMove({ from, to, count }))
-      checkWin(result)
-      // Only the player's own play of a card to a foundation starts the cascade; any other move of theirs
-      // stops it, so a card it uncovers (the reserve's next card, say) is theirs to find and play. The finish
-      // follows any move of theirs that leaves the board solved, except one taking a card back off a foundation
-      // (see useAutoFinish).
-      if (!opts?.silent) {
-        cascade.afterPlayerMove(to)
-        finish.afterPlayerMove(from)
-      }
-      return true
-    }
-    return false
-  }
-
-  // Shared tail for every successful move, whichever triggered it (tap-to-move, a manual drag's
-  // drop, or an auto-play) - applies the move, then marks the destination "incoming" and stashes
-  // the anchor card id for the pendingFlightRef effect above to measure and fly the ghost onto.
-  //
-  // `inAir`: a tapped run's cards still flying in to `from` (inAirRun.ts) - `flight` carries only the cards on the board, and each piece
-  // goes on from mid-air in a flight of its own, landing on top of them.
-  function completeMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, flight: DragFlightHandle, opts?: { silent?: boolean; inAir?: Card[][] }): boolean {
-    if (!applyMove(from, to, count, anchorCardId, opts)) return false
-    const gen = dealTokenRef.current
-    const inAirCount = (opts?.inAir ?? []).reduce((n, piece) => n + piece.length, 0)
-    pendingFlightRef.current.push({ cardId: anchorCardId, to, gen, flyingId: beginFlying(to, count - inAirCount), flight })
-    if (inAirCount > 0) {
-      // Out of `from`'s landing count, so the cards left there show at once.
-      shrinkLanding(from, inAirCount)
-      const pieces = peelInAir(ghost, opts?.inAir ?? [], cardWidth)
-      startFlights(pieces.length)
-      for (const p of pieces) pendingFlightRef.current.push({ cardId: p.anchorCardId, to, gen, flyingId: beginFlying(to, p.count), flight: p.flight })
-    }
-    return true
   }
 
   // Composes engine/autoFoundation.ts's two mechanisms into the shared cascade hook's step shape.
@@ -841,37 +705,11 @@ function CanfieldScreenInner() {
     return entry ? { kind: 'play', entry, to: { zone: 'foundation', index: suitIndex(entry.card.suit) } } : null
   }
 
-  // Mirrors handleCardTap's tail, but there's no tap event to supply an origin - it has to measure
-  // the card's current position itself, which is the one place this feature has an await gap
-  // before applying its move. Guard against something else changing state during that gap by
-  // snapshotting stateRef before the await and bailing if it no longer matches after. `stillWanted`
-  // is re-checked there too: whichever automation sent this card - the cascade (its isArmed, the
-  // default) or the finish (its isAllowed, which useAutoFinish passes) - may have been ended meanwhile
-  // by the player's move elsewhere, an undo or a new deal.
-  // Resolves once the move is COMMITTED (true) or refused (false), not when it lands - which is what
-  // lets the cascade and the finish send the next card while this one is still flying.
-  async function firePlay(entry: AccessibleCard, to: PileRef, stillWanted: () => boolean = () => cascade.isArmed()): Promise<boolean> {
-    startFlights(1)
-    const stateAtStart = stateRef.current
-    const origin = await ghost.cardRegistry.measure(entry.card.id)
-    if (!origin || stateRef.current !== stateAtStart || undoBusyRef.current || !stillWanted()) {
-      settleFlight()
-      return false
-    }
-    const flight = ghost.show({ cards: [entry.card], offsetStep: 0, cardWidth }, { x: origin.x, y: origin.y })
-    if (!completeMove(entry.ref, to, 1, entry.card.id, flight, { silent: true })) {
-      flight.hide()
-      settleFlight()
-      return false
-    }
-    return true
-  }
-
   // Only ever called by the win-completing sweep once a stock card is provably about to go straight
   // to its foundation (see engine/autoFoundation.ts's 'drawAndPlay' step) - draws AND plays it in
   // one committed state change, animated as one continuous flight straight from the stock pile,
   // skipping the ordinary "land on waste first" stop entirely (the confirmed sweep visual). It counts
-  // as two moves (the draw and the play), like any auto-play (see applyMove's `silent`), and is
+  // as two moves (the draw and the play), like any auto-play (see useCardMoves' `silent`), and is
   // undoable on its own. As TWO entries, the draw and then the play,
   // each an ordinary kind handleUndo already flies: the first Undo sends the card from the
   // foundation back to the waste, the next flies the draw back into the stock. One entry for the
@@ -902,22 +740,7 @@ function CanfieldScreenInner() {
     session.registerMove('d')
     session.registerMove(runMove({ from: entry.ref, to, count: 1 }))
     checkWin(result)
-    pendingFlightRef.current.push({ cardId: entry.card.id, to, gen: dealTokenRef.current, flyingId, flight })
-  }
-
-  async function attemptDrop(from: PileRef, count: number, absoluteX: number, absoluteY: number, anchorCardId: string, flight: DragFlightHandle): Promise<boolean> {
-    if (undoBusyRef.current) return false
-    startFlights(1)
-    const target = await dropZones.hitTest(absoluteX, absoluteY)
-    if (!target || undoBusyRef.current) {
-      settleFlight()
-      return false
-    }
-    if (!completeMove(from, target, count, anchorCardId, flight)) {
-      settleFlight()
-      return false
-    }
-    return true
+    queueFlight({ cardId: entry.card.id, to, gen: dealTokenRef.current, flyingId, flight })
   }
 
   function tableauRunCount(colIndex: number, indexFromTop: number): number {
@@ -934,7 +757,7 @@ function CanfieldScreenInner() {
   // move like the player's own draw (so Auto-Move never changes the score), and pushes its own undo entry, so the sweep can be taken back one draw/recycle at a time.
   // `repeat`/`cancelled` come from a held stock (StockWaste's useStockHold). Resolves true once a draw or recycle has committed.
   async function handleDrawStock(opts?: { sweep?: boolean } & StockRequestOptions): Promise<boolean> {
-    // Reads via stateRef.current, not the closure `state` - see applyMove's identical comment.
+    // Reads via stateRef.current, not the closure `state` - see useCardMoves.
     // Without this, rapid-tapping the stock pile several times before React re-renders drew the
     // SAME card repeatedly (every call computing drawStock() against the same stale board) instead
     // of drawing several different ones in a row.
@@ -1023,7 +846,7 @@ function CanfieldScreenInner() {
 
     pushUndo(board, move)
     commitState(result)
-    pendingFlightRef.current.push({ cardId: drawnCard.id, to: WASTE, gen: dealTokenRef.current, flyingId, flight })
+    queueFlight({ cardId: drawnCard.id, to: WASTE, gen: dealTokenRef.current, flyingId, flight })
     return true
   }
 
@@ -1045,9 +868,9 @@ function CanfieldScreenInner() {
     return board.stock.length > 0 && canfieldDraw === 1
   }
 
-  // `s` defaults to the render closure's `state`; handleUndo passes stateRef.current (the board as of
-  // right now - another undo may have committed since this render).
-  function resolvePile(ref: PileRef, s: CanfieldState | null = state): Card[] | null {
+  // A pile's cards on the board given (always stateRef.current's, or the board an effect ran for): never a default of the render's
+  // `state`, which can be a move behind it.
+  function resolvePile(ref: PileRef, s: CanfieldState | null): Card[] | null {
     if (!s) return null
     switch (ref.zone) {
       case 'tableau':
@@ -1063,48 +886,14 @@ function CanfieldScreenInner() {
     }
   }
 
-  // Tapping any movable card sends it to its best legal destination - a foundation if one exists,
-  // otherwise the tableau pile that buries the fewest cards. Works identically for a reserve-top
-  // tap and a waste-top tap (both resolve via resolvePile's 'reserve'/'waste' cases above) - the
-  // reserve's own empty-tableau-column priority rule is enforced entirely inside rules.ts's
-  // tryMove/autoMoveHint, so this handler never needs to special-case which of the two a card came
-  // from.
-  async function handleCardTap(ref: PileRef, cardId: string, measure: () => Promise<{ x: number; y: number }>, indexFromTop?: number) {
-    if (!state || !controllerRef.current.autoMoveHint) return
-    if (undoBusyRef.current) return // see PATTERN_OVERLAP_GATE - undo still holds full exclusion
-    const move = controllerRef.current.autoMoveHint(state, ref, cardId)
-    if (!move) {
-      const count = ref.zone === 'tableau' && indexFromTop !== undefined ? Math.max(1, tableauRunCount(ref.index, indexFromTop)) : 1
-      setShake({ cardId, count, token: ++shakeTokenRef.current })
-      vibration.short()
-      playInvalidSound()
-      return
-    }
-
-    // Claimed synchronously before the await below (see PATTERN_OVERLAP_GATE) - so undo (the only
-    // thing that still waits on activeFlightCountRef) sees this tap as in-flight for its whole
-    // duration, not just once completeMove lands one.
-    startFlights(1)
-    // Part of the run may still be flying in to this column (a quick tap right after a move put it there): it goes on from mid-air
-    // (inAirRun.ts).
-    const takeOff = await liftTappedRun({ ghost, from: move.from, count: move.count, measure, pile: () => resolvePile(move.from, stateRef.current), landingCount, cancelled: () => undoBusyRef.current, cardWidth })
-    if (!takeOff) {
-      settleFlight()
-      return
-    }
-
-    // No buzz here: a tap's is its press's own, at touch-down (every card is a feedback-press Pressable).
-    playCardSound()
-    if (!completeMove(move.from, move.to, move.count, cardId, takeOff.flight, { inAir: takeOff.inAir })) {
-      takeOff.flight.hide()
-      settleFlight()
-    }
-  }
+  // Tap-to-move, and the shake of a card with nowhere to go (see useTapToMove). The reserve's own empty-column priority rule is
+  // enforced entirely inside rules.ts's tryMove/autoMoveHint, so a reserve-top tap and a waste-top tap need nothing special here.
+  const { shake, handleCardTap } = useTapToMove({ flights, controller: () => controllerRef.current, resolvePile, runCount: tableauRunCount, completeMove, ghost, cardWidth })
 
   // Each column's drag config and tap handler, built once so PileView's memo holds: a column re-renders only when it changes.
   const columns = useColumnHandlers(state?.tableau.length ?? 0, dropZones, COLUMN_RUNS, {
     // Claims a flight slot so undo sees the drop as in flight for its whole duration (activeFlightCountRef); refused while an
-    // undo runs (see attemptDrop on why undo holds full mutual exclusion).
+    // undo runs (see useCardMoves on why undo holds full mutual exclusion).
     onDrop: (colIndex, to, count, anchorCardId, flight) => {
       if (undoBusyRef.current) return false
       startFlights(1)
@@ -1175,7 +964,7 @@ function CanfieldScreenInner() {
                       foundationSlotRefs.current[i] = el
                     }}
                     // A foundation card may come back down to the tableau (rules.ts's tryMove) - by drag only, and never
-                    // once the deal is won. A move off a foundation stops a running cascade and finish alike (applyMove), so
+                    // once the deal is won. A move off a foundation stops a running cascade and finish alike (onPlayerMove above), so
                     // it isn't sent straight back up, even on a solved board.
                     under={pile[pile.length - 2] ?? null}
                     onDrop={won ? undefined : (x, y, flight, dragged) => attemptDrop({ zone: 'foundation', index: i }, 1, x, y, dragged.id, flight)}

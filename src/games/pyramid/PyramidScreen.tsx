@@ -502,7 +502,7 @@ function PyramidScreenInner() {
    * been replaced by "New Game" doesn't measure/land against the new deal's DOM (card ids are
    * shuffle-independent and reused across deals - see deck.ts). `flyingId` removes exactly this entry's own
    * `flying` array entry once it lands, and `settle` is this flight's own claim on activeFlightCount (see
-   * claimFlight). Mirrors Klondike's own pendingFlightRef. */
+   * claimFlight). Mirrors usePendingFlights' own queue. */
   const pendingFlightRef = useRef<{ cardId: string; gen: number; flyingId: number; flight: DragFlightHandle; settle: () => void }[]>([])
   const winCascade = useWinCascade()
   // Derived from `state` every render (see useDerivedWinCheck) rather than mirrored into its own

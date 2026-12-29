@@ -3,18 +3,15 @@
 // card, always onto the same fixed destination (the waste/build pile), there's no suit-based
 // foundation at all (so no engine/autoFoundation.ts cascade), and there's no multi-card run drag.
 import { useVibration } from '@rific/feedback-press'
-import { useToast } from '@rific/toaster'
 import { CardSizeProvider } from '@tastic/cards'
-import { runMove } from '@tastic/cardtastic-engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { HintRequest } from '@/components/autoHint'
 import { cardLayoutForRow } from '@/components/cardLayout'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
 import { dealStaggerMs, paceFaceUpDeal } from '@/components/dealing/dealSpring'
 import { measureView } from '@/components/dealing/measureView'
-import { DragFlightHandle, useDragGhost } from '@/components/dragdrop/DragGhostLayer'
+import { useDragGhost } from '@/components/dragdrop/DragGhostLayer'
 import { DropZone } from '@/components/dragdrop/DropZone'
 import { GAME_CONTENT_PADDING, GameChrome } from '@/components/GameChrome'
 import { useFittedCardWidth, useFittedGap, useGameLayout } from '@/components/gameLayout'
@@ -22,18 +19,17 @@ import { GameLoading } from '@/components/GameLoading'
 import { hintStacking } from '@/components/hintGlow'
 import { PileView } from '@/components/PileView'
 import { StockWaste } from '@/components/StockWaste'
-import type { UndoRequestOptions } from '@/components/undoHold'
 import { useCardSoundEffects } from '@/components/useCardSounds'
 import { useGameSession } from '@/components/useGameSession'
 import { PipFireworks } from '@/components/winning/PipFireworks'
 import { useWinCascade, WinCascadeGhosts } from '@/components/winning/WinCascadeLayer'
 import { GOLF_RULES } from '@/constants/gameRules'
 import { PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { hintCountFor } from '@/engine/hint'
 import { top } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
+import { Card } from '@/engine/types'
 import { golfVariant, type VariantId } from '@/engine/variants'
-import { showNoHintToast } from '@/games/shared/gameToasts'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
 import { useColumnHandlers } from '@/games/shared/useColumnHandlers'
@@ -41,13 +37,14 @@ import { useDailyDeal, useDealSettings } from '@/games/shared/useDailyDeal'
 import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
 import { useDerivedWinCheck } from '@/games/shared/useDerivedWinCheck'
 import { useDimAfterDeal } from '@/games/shared/useDimAfterDeal'
-import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
+import { useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
 import { useUndoStack } from '@/games/shared/useUndoStack'
+import { useWasteMoves } from '@/games/shared/useWasteMoves'
 import { useWinReveal } from '@/games/shared/useWinReveal'
 import { sweptWaste, useWinStockSweep } from '@/games/shared/useWinStockSweep'
 import { WinBanner } from '@/games/shared/WinBanner'
@@ -60,13 +57,11 @@ import { buildGolfDealSequence } from './dealSequence'
 import { createGolfController, GolfState } from './rules'
 
 const TABLEAU_COLUMNS = 7
-const WASTE: PileRef = { zone: 'waste', index: 0 }
 
 export default withGameProviders(GolfScreenInner)
 
 function GolfScreenInner() {
   const { styles, dropZones, recordDealWon, recordDealAbandoned, recordHintUsed, recordUndoUsed } = useGameScreenBasics(makeStyles)
-  const { info: infoToast } = useToast()
   const { settings } = useDealSettings()
   // The rank-wrap rule the in-progress deal was actually dealt with - deliberately not re-derived
   // from `settings` every render, same reasoning SpiderScreen's own `numSuits` state has: a
@@ -95,7 +90,8 @@ function GolfScreenInner() {
   // PATTERN_OVERLAP_GATE, same as Klondike's own KlondikeScreen.tsx). Destructured below so every
   // existing reference to `state`, `commitState`, `flying`, `startFlights`, `settleFlight`,
   // `undoBusyRef`, etc. keeps working unchanged.
-  const { state, stateRef, commitState, flying, beginFlying, endFlying, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = useFlightConcurrency<GolfState>()
+  const flights = useFlightConcurrency<GolfState>()
+  const { state, stateRef, commitState, flying, activeFlightCount, startFlights, settleFlight, undoBusyRef, reset: resetFlightConcurrency } = flights
   // Unlike Klondike (whose stock-draw undo entries carry move: null for a recycle - "nothing card-
   // shaped to fly") and Pyramid (same null convention for its pairing moves, which use a totally
   // different removedCards field instead of MoveInfo), every Golf move - a tableau card onto the
@@ -105,20 +101,9 @@ function GolfScreenInner() {
   // move shape here ever needs move: null. Mirrors FreeCell's/Yukon's own non-nullable
   // UndoEntry<TState, MoveInfo> instantiation instead of Klondike's/Pyramid's nullable default.
   const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<GolfState, MoveInfo>>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: GolfState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useDerivedWinCheck's own hintsUsedRef param), to
-  // decide whether this win counts toward the "wins without hint" stat/achievement. Reset alongside
-  // the undo stack in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
   const stockViewRef = useRef<View>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, so its measured rect is the card's own. Used as the
@@ -164,23 +149,8 @@ function GolfScreenInner() {
   // and mount the ghosts (the pile teleported away, then the ghosts appeared). Compared by identity (state is replaced
   // wholesale on every change) so an undo or a New Game un-blanks the pile with no reset to remember.
   const [cascadeHandoffFor, setCascadeHandoffFor] = useState<GolfState | null>(null)
-  /** Flights awaiting their post-commit measurement + ghost.flyTo, queued by tap-to-move
-   * (handleCardTap), drawing from the stock (handleDrawStock), and undo - a list (not a single
-   * slot), since these can now genuinely overlap (see useFlightConcurrency's own
-   * PATTERN_OVERLAP_GATE doc comment, and KlondikeScreen.tsx's identical pendingFlightRef): two
-   * entries queued in the same commit would otherwise clobber each other in a single ref slot,
-   * permanently stranding whichever one lost. Each entry carries its own already-created
-   * DragFlightHandle to fly/hide once measured, and its own flyingId to remove exactly its own
-   * `flying` entry once it lands - see the [state]-effect below. `viaStock` measures via
-   * stockViewRef (a plain View, not per-card) instead of CardRegistry - only undoing a stock draw
-   * flies back toward the stock; a tableau-bound undo flies back to a real per-card-registered
-   * pile. `viaWaste` (a forward move or a draw) falls back to wasteViewRef when the card has no
-   * registry entry of its own - see the [state]-effect below. `gen` guards against a "New Game"
-   * tapped mid-flight replacing the deal this flight was measuring against (card ids are
-   * shuffle-independent and reused across deals - see engine/deck.ts). */
-  const pendingFlightRef = useRef<{ cardId: string; viaStock?: boolean; viaWaste?: boolean; gen: number; flyingId: number; flight: DragFlightHandle }[]>([])
   const vibration = useVibration()
-  const { playCardSound, playInvalidSound, hapticCard } = useCardSoundEffects()
+  const { playCardSound, playInvalidSound } = useCardSoundEffects()
   // Which card (if any) should play its "nowhere to go" shake right now - see handleCardTap and
   // shakeAnimation.ts. Always exactly one card (Golf never drags/taps a run - every move is a
   // single card), unlike Klondike's own shake, which can cover a whole run.
@@ -197,10 +167,9 @@ function GolfScreenInner() {
     const seed = daily?.seed ?? dealSeed(dealt, settings.winnableDeals)
     const s = ctrl.newGame(seed)
     setUndoStack([])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     session.reset(seed)
     recordedWinRef.current = false
     winCascade.clear()
@@ -230,10 +199,9 @@ function GolfScreenInner() {
     // same reasoning SpiderScreen's own restoreGame documents for its identical numSuits setting.
     setGolfRankWrap(wrap)
     setUndoStack(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     session.restore(saved.moves, saved.elapsedSeconds, saved.run)
     recordedWinRef.current = false
     winSweep.cancel()
@@ -368,37 +336,24 @@ function GolfScreenInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, winRevealed])
 
-  // Same race documented in this repo's own CLAUDE.md: measuring CardRegistry synchronously right
-  // after the setState in applyMove/handleDrawStock would find the still-mounted SOURCE card (the
-  // destination card's own registration effect hasn't run yet), so the ghost would "fly" a near-zero
-  // distance back to roughly where it started - indistinguishable from a snap. Deferring to a
-  // [state]-keyed effect guarantees the destination card has already registered by the time this
-  // runs.
-  useEffect(() => {
-    if (pendingFlightRef.current.length === 0 || !state) return
-    const pending = pendingFlightRef.current
-    pendingFlightRef.current = []
-    pending.forEach((p) => {
-      ;(async () => {
-        // A forward move's/draw's registered waste top card is the usual landing spot, but a card that
-        // is no longer the top by the time it is measured (a second move landed on it in the same
-        // commit) has no registry entry - the waste slot itself is card-sized and always there, so fly
-        // to that rather than hiding the ghost and letting the card simply appear.
-        const landed = p.viaStock ? await measureView(stockViewRef.current) : ((await ghost.cardRegistry.measure(p.cardId)) ?? (p.viaWaste ? await measureView(wasteViewRef.current) : null))
-        if (dealTokenRef.current !== p.gen || !landed) {
-          p.flight.hide()
-          endFlying(p.flyingId)
-          settleFlight()
-          return
-        }
-        p.flight.flyTo(landed.x, landed.y, () => {
-          endFlying(p.flyingId)
-          settleFlight()
-        })
-      })()
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state])
+  // How a move, a draw and an undo are made: every card goes onto the waste, whichever triggered it (see useWasteMoves).
+  const { completeMove, handleDrawStock, handleUndo, clearPendingFlights } = useWasteMoves<GolfState>({
+    flights,
+    controller,
+    undoStackRef,
+    setUndoStack,
+    session,
+    won,
+    stopWin: () => {
+      winCascade.clear()
+      winSweep.cancel()
+    },
+    ghost,
+    cardWidth,
+    dealTokenRef,
+    stockViewRef,
+    wasteViewRef
+  })
 
   // Resumes a saved board if one exists, otherwise deals fresh. The shell's play route (PlayRoute) remembers this game
   // for a cold launch to come back to while this screen is mounted (`resumable`, games/<id>/definition.ts).
@@ -426,153 +381,9 @@ function GolfScreenInner() {
     if (state && !won && !stuck) saveGameInProgress('golf', { state, undoStack, moves: session.moves, elapsedSeconds: session.getElapsed(), run: session.getRun(), config: golfRankWrap ? 1 : 0 })
   })
 
-  function pushUndo(prev: GolfState, move: MoveInfo) {
-    setUndoStack((stack) => [...stack, { state: prev, move }])
-  }
-
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(controller, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed(variant)
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const source = state.tableau[result.move.from.index]
-      void playHintGlide({ moving: source.slice(-1), dest: state.waste, destFanned: false, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
-
-  // Mirrors handleCardTap's/handleDrawStock's forward flight, just in reverse: the card being
-  // undone is still sitting on top of the waste pile (every Golf move's `to` is always the waste -
-  // see MoveInfo above) - measure that real position before reverting (the pendingFlightRef effect
-  // above can only measure a DESTINATION once it's committed and re-rendered, so the ORIGIN has to
-  // be captured here, synchronously against the still-current state), then revert and fly the ghost
-  // back to `move.from` - a tableau column, or the stock pile for an undone draw (see
-  // pendingFlightRef's `viaStock`).
-  // One undo per call - see useFlightConcurrency's runUndo.
-  function handleUndo(opts?: UndoRequestOptions) {
-    return runUndo(undoGate, revertTopUndo, opts)
-  }
-
-  // Every Golf undo takes the waste's top card back where it came from, and nothing an undo does
-  // lands on the waste - so undos never wait for each other here.
-  function undoGate(): UndoGate {
-    if (undoStackRef.current.length === 0 || !stateRef.current) return null
-    return { takesFrom: [WASTE] }
-  }
-
-  async function revertTopUndo() {
-    // Reads the stack and the board via their refs, not the closure - see applyMove's identical
-    // comment: undos (like any two actions) can run back-to-back before React re-renders
-    // (PATTERN_OVERLAP_GATE), so this needs whatever they actually are right now.
-    const current = stateRef.current
-    const entry = undoStackRef.current[undoStackRef.current.length - 1]
-    if (!current || !entry) return
-    startFlights(1)
-    // Undo only ever moves backward into an earlier, necessarily-not-won state (won is a terminal
-    // condition), so any undo reachable while won must be undoing the winning move itself - stop the
-    // bouncing win cascade immediately instead of leaving it animating over a board that's already
-    // reverted underneath it. `won` (derived from state above) clears itself on the very next render
-    // once prevState commits below. Likewise the sweep of the leftover stock onto the waste, if it is
-    // still dealing: its cards go back to the stock with the board.
-    if (won) {
-      winCascade.clear()
-      winSweep.cancel()
-    }
-    const { move, state: prevState } = entry
-    const movingCard = top(current.waste)
-    // Once the win is revealed, the winning card's DraggableCard is deliberately unmounted (see
-    // wasteTopCard below), so it has no CardRegistry entry - fall back to the waste slot's plain view
-    // ref (the same technique runWinCascade above already uses for this exact reason), rather than a
-    // registry lookup that would return null and skip the flight (the card would just reappear).
-    const origin = movingCard && movingCard.id === move.anchorCardId ? ((await ghost.cardRegistry.measure(move.anchorCardId)) ?? (await measureView(wasteViewRef.current))) : null
-
-    setUndoStack((stack) => stack.slice(0, -1))
-    session.registerUndo()
-
-    if (origin && movingCard) {
-      playCardSound()
-      hapticCard()
-      const flight = ghost.show({ cards: [movingCard], offsetStep: 0, cardWidth }, { x: origin.x, y: origin.y })
-      const flyingId = beginFlying(move.from, 1)
-      commitState(prevState)
-      pendingFlightRef.current.push({ cardId: move.anchorCardId, viaStock: move.from.zone === 'stock', gen: dealTokenRef.current, flyingId, flight })
-    } else {
-      commitState(prevState)
-      settleFlight()
-    }
-  }
-
-  function applyMove(from: PileRef, to: PileRef, anchorCardId: string): boolean {
-    // Reads/commits through stateRef.current (see commitState's own doc comment), not the render
-    // closure's `state` - two actions can now be triggered back-to-back before React re-renders
-    // (see PATTERN_OVERLAP_GATE), and each must build its own tryMove on top of whatever the
-    // OTHER's commitState just did, not the same stale board both closures captured.
-    const current = stateRef.current
-    if (!current) return false
-    const result = controller.tryMove(current, { from, to, count: 1 })
-    if (!result) return false
-    pushUndo(current, { from, to, count: 1, anchorCardId })
-    commitState(result)
-    session.registerMove(runMove({ from, to, count: 1 }))
-    return true
-  }
-
-  // Shared tail for every successful move, whichever triggered it (tap-to-move or a manual drag's
-  // drop) - applies the move, then marks the waste pile "incoming" and stashes the anchor card id
-  // for the pendingFlightRef effect above to measure and fly the ghost onto, instead of it just
-  // appearing there instantly.
-  function completeMove(from: PileRef, to: PileRef, anchorCardId: string, flight: DragFlightHandle): boolean {
-    if (!applyMove(from, to, anchorCardId)) return false
-    const flyingId = beginFlying(to, 1)
-    pendingFlightRef.current.push({ cardId: anchorCardId, viaWaste: true, gen: dealTokenRef.current, flyingId, flight })
-    return true
-  }
-
-  async function handleDrawStock() {
-    if (won) return
-    // Reads via stateRef.current, not the closure `state` - see applyMove's identical comment.
-    // Without this, rapid-tapping the stock pile several times before React re-renders would draw
-    // against the same stale board each time instead of drawing several different cards in a row.
-    const current = stateRef.current
-    if (!current) return
-    if (undoBusyRef.current) return // see PATTERN_OVERLAP_GATE - undo still holds full exclusion
-    const result = controller.drawStock!(current)
-    if (!result) return
-    startFlights(1)
-    session.registerMove('d')
-
-    // drawStock never returns a result with an unchanged waste - Golf has no recycle case (see
-    // rules.ts), so a successful draw always means a real drawn card.
-    const drawnCard = top(result.waste)!
-    const move: MoveInfo = { from: { zone: 'stock', index: 0 }, to: { zone: 'waste', index: 0 }, count: 1, anchorCardId: drawnCard.id }
-
-    const origin = await measureView(stockViewRef.current)
-    if (!origin) {
-      pushUndo(current, move)
-      commitState(result)
-      settleFlight()
-      return
-    }
-
-    playCardSound()
-    const flight = ghost.show({ cards: [drawnCard], offsetStep: 0, cardWidth }, { x: origin.x, y: origin.y })
-    const flyingId = beginFlying({ zone: 'waste', index: 0 }, 1)
-
-    pushUndo(current, move)
-    commitState(result)
-    pendingFlightRef.current.push({ cardId: drawnCard.id, viaWaste: true, gen: dealTokenRef.current, flyingId, flight })
+  function resolvePile(ref: PileRef, s: GolfState): Card[] | null {
+    if (ref.zone === 'tableau') return s.tableau[ref.index] ?? null
+    return ref.zone === 'waste' ? s.waste : null
   }
 
   // Tapping a tableau column's top card sends it to the waste pile if legal - Golf has exactly one
@@ -597,7 +408,7 @@ function GolfScreenInner() {
     // duration, not just once completeMove lands one.
     startFlights(1)
     const origin = await measure()
-    // Reads via stateRef.current, not the closure `state` - see applyMove's identical comment.
+    // Reads via stateRef.current, not the closure `state` - see useWasteMoves.
     const current = stateRef.current
     const card = current && ref.zone === 'tableau' ? top(current.tableau[ref.index]) : undefined
     if (!card || undoBusyRef.current) {
@@ -618,7 +429,7 @@ function GolfScreenInner() {
   // Each column's drag config and tap handler, built once so PileView's memo holds: a column re-renders only when it changes.
   const columns = useColumnHandlers(state?.tableau.length ?? 0, dropZones, COLUMN_RUNS, {
     // Claims a flight slot so undo sees the drop as in flight for its whole duration (activeFlightCountRef); refused while an
-    // undo runs (see attemptDrop on why undo holds full mutual exclusion).
+    // undo runs (see useCardMoves on why undo holds full mutual exclusion).
     onDrop: (colIndex, to, _count, anchorCardId, flight) => {
       if (undoBusyRef.current) return false
       startFlights(1)

@@ -1,11 +1,8 @@
-import { useVibration } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
-import { runMove } from '@tastic/cardtastic-engine'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { HintRequest } from '@/components/autoHint'
 import { cardLayoutForRow, SPLIT_TOP_ROW_MIN_GAP, splitTopRowGroupGap } from '@/components/cardLayout'
 import { columnTops } from '@/components/columnTops'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
@@ -29,29 +26,29 @@ import { PipFireworks } from '@/components/winning/PipFireworks'
 import { ChainSpec, useWinCascade, WinCascadeGhosts } from '@/components/winning/WinCascadeLayer'
 import { FREECELL_RULES } from '@/constants/gameRules'
 import { FOUNDATION_SUITS } from '@/engine/foundation'
-import { AccessibleCard, PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { PileRef } from '@/engine/gameTypes'
+import { hintCountFor } from '@/engine/hint'
 import { isDescendingAltColor, runCountFrom, top } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
 import { Card } from '@/engine/types'
 import { useCascadeFeedback } from '@/games/shared/cascadeFeedback'
 import { FoundationCell } from '@/games/shared/FoundationCell'
-import { showNoHintToast } from '@/games/shared/gameToasts'
-import { liftTappedRun, peelInAir } from '@/games/shared/inAirRun'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
 import { useAutoFinish } from '@/games/shared/useAutoFinish'
 import { useAutoFoundationCascade } from '@/games/shared/useAutoFoundationCascade'
+import { CardMoves, useCardMoves } from '@/games/shared/useCardMoves'
 import { useDailyDeal } from '@/games/shared/useDailyDeal'
 import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
 import { useDimAfterDeal } from '@/games/shared/useDimAfterDeal'
 import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useFoundationWinCheck } from '@/games/shared/useFoundationWinCheck'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
+import { useTapToMove } from '@/games/shared/useTapToMove'
 import { useUndoStack } from '@/games/shared/useUndoStack'
 import { useWinReveal } from '@/games/shared/useWinReveal'
 import { WinBanner } from '@/games/shared/WinBanner'
@@ -62,7 +59,7 @@ import { dealSeed } from '@/stores/winnableDeals'
 
 import { canAutoFinish, nextFinishMove, nextSafeCascadeStep } from './autoPlay'
 import { buildFreeCellDealSequence } from './dealSequence'
-import { countEmptyFreecells, countEmptyTableauColumns, FreeCellController, FreeCellState, maxSupermoveCount, moveHeadCard } from './rules'
+import { countEmptyFreecells, countEmptyTableauColumns, FreeCellController, FreeCellState, maxSupermoveCount } from './rules'
 const TABLEAU_COLUMNS = 8
 // FreeCell has no stock pile of its own to visually deal from (rules.ts's newGame deals straight
 // into the tableau; freecells start, and stay, empty throughout the deal) - the far-right freecell
@@ -75,7 +72,7 @@ const DECK_PLACEHOLDER_CARD: Card = { id: 'freecell-deck-origin', suit: 'spades'
  * for parity with the shared MoveInfo | null shape - every real FreeCell move has a card to fly, so
  * this is never actually null in practice). Every move, an auto-played one included, now pushes
  * its own entry, so `cascaded` is always empty for a new entry. It is kept only for saves written
- * before that, when each SILENT auto-play-to-foundation move (see applyMove's `opts.silent`) was
+ * before that, when each SILENT auto-play-to-foundation move (see useCardMoves' `opts.silent`) was
  * folded into the entry of the move that set it off, in the order they happened, and one Undo took
  * them all back (see handleUndo and the pendingCascadeUndoRef effect, which still fly those back). */
 interface FreeCellUndoMove {
@@ -139,19 +136,9 @@ function FreeCellScreenInner() {
   // exclusion with everything else; tap/drag/auto-play can all run concurrently with each other -
   // PATTERN_OVERLAP_GATE). Destructured below so every existing reference to `state`, `commitState`,
   // `flying`, `startFlights`, `settleFlight`, `undoBusyRef`, etc. keeps working unchanged.
-  const { state, stateRef, commitState, flying, beginFlying, endFlying, shrinkLanding, landingCount, isLanding, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = useFlightConcurrency<FreeCellState>()
+  const flights = useFlightConcurrency<FreeCellState>()
+  const { state, stateRef, commitState, flying, beginFlying, shrinkLanding, isLanding, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = flights
   const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<FreeCellState, FreeCellUndoMove>>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: FreeCellState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useFoundationWinCheck's own hintsUsedRef param),
-  // to decide whether this win counts toward the "wins without hint" stat/achievement. Reset
-  // alongside the undo stack in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
   // Width the board may occupy - net of the side-chrome gutters in the wide (landscape) layout; the plain window width
   // (capped) in portrait. See gameLayout.ts.
@@ -164,23 +151,11 @@ function FreeCellScreenInner() {
   const topRowGroupGap = splitTopRowGroupGap(gap)
   const tableauMaxHeight = useTableauMaxHeight(cardWidth)
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
-  // `gen` is the `dealTokenRef` value at the moment this flight was queued - re-checked once the async
-  // measurement below resolves, so a flight queued against a game that's since been replaced by
-  // "New Game" doesn't measure/land against the new deal's DOM (card ids are shuffle-independent
-  // and reused across deals - see deck.ts). Mirrors exactly how runDeal below already guards itself
-  // with dealTokenRef/pendingDealTokenRef. A list (not a single slot) since concurrent flights (see
-  // PATTERN_OVERLAP_GATE) can now genuinely overlap - two entries queued in the same commit would
-  // otherwise clobber each other in a single ref slot, permanently stranding whichever one lost.
-  // `flyingId` is this entry's own beginFlying-issued id, removed via endFlying once it lands.
-  // `isUndo` (Klondike has no equivalent - see its own `viaStock`) no longer distinguishes anything
-  // here: the old finishOneUndoAnimation-vs-undoBusyRef split this flag used to pick between has
-  // collapsed into a single settleFlight() call for every flight, undo or not.
-  const pendingAutoMoveCardIdRef = useRef<{ cardId: string; to: PileRef; gen: number; flight: DragFlightHandle; flyingId: number }[]>([])
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => FreeCellController, resolvePile, variant: 'freecell', recordHintUsed, ghost, dropZones, cardWidth })
   // A silently auto-played cascade being reversed by handleUndo (see FreeCellUndoMove above) -
   // measured/flown by its own [state]-effect below, independently of and concurrently with the
-  // primary move's own flight(s) (pendingAutoMoveCardIdRef's effect). Stays a single nullable slot
-  // (not a list, unlike pendingAutoMoveCardIdRef above) - an entry with a cascade is an 'exclusive'
+  // primary move's own flight(s) (usePendingFlights). Stays a single nullable slot
+  // (not a list, unlike that queue) - an entry with a cascade is an 'exclusive'
   // undo (see undoGate: it starts only once nothing is in the air, and no other undo starts until it
   // has landed), so at most one cascade-undo is ever pending at a time, same reasoning Klondike's own
   // pendingCascadeUndoRef documents.
@@ -224,14 +199,8 @@ function FreeCellScreenInner() {
    * or not its real King is drawn (the container is card-sized and always mounted; the piles only
    * blank once the cascade has taken over, see cascadeHandoff in runWinCascade). */
   const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
-  const vibration = useVibration()
-  const { playCardSound, playInvalidSound, hapticCard } = useCardSoundEffects()
+  const { playCardSound, hapticCard } = useCardSoundEffects()
   const cascadeFeedback = useCascadeFeedback(playCardSound, hapticCard)
-  // Which card (if any) should play its "nowhere to go" shake right now - see handleCardTap and
-  // shakeAnimation.ts. shakeTokenRef only ever counts up, so tapping the same stuck card again
-  // still bumps to a new value and re-triggers the shake instead of being a no-op state update.
-  const [shake, setShake] = useState<{ cardId: string; count: number; token: number } | null>(null)
-  const shakeTokenRef = useRef(0)
 
   // Resumes a saved board if one exists, otherwise deals fresh. The shell's play route (PlayRoute) remembers this game
   // for a cold launch to come back to while this screen is mounted (`resumable`, games/<id>/definition.ts).
@@ -398,39 +367,31 @@ function FreeCellScreenInner() {
     winCascade.startChains(chains, cardWidth, () => setCascadeHandoff({ state: s, suits: handedOff }))
   }
 
-  // Measuring CardRegistry synchronously right after the commitState in applyMove would find the
-  // still-mounted SOURCE card (the destination card's own registration effect hasn't run yet), so
-  // the ghost would "fly" a near-zero distance back to roughly where it started - indistinguishable
-  // from a snap (same race documented for Klondike's deal animation). Deferring to a [state]-keyed
-  // effect guarantees the destination card has already registered by the time this runs.
-  useEffect(() => {
-    if (pendingAutoMoveCardIdRef.current.length === 0 || !state) return
-    const pending = pendingAutoMoveCardIdRef.current
-    pendingAutoMoveCardIdRef.current = []
-    pending.forEach((p) => {
-      ;(async () => {
-        // A foundation's registered top card is the usual landing spot, but if it can't be found
-        // the pile's own slot container is card-sized and always there - fly to that rather than
-        // hiding the ghost and letting the card simply appear.
-        const landed = (await ghost.cardRegistry.measure(p.cardId)) ?? (p.to.zone === 'foundation' ? await measureView(foundationSlotRefs.current[p.to.index]) : null)
-        // A new game can start while the measurement above is in flight (e.g. tapping "New Game"
-        // mid auto-play-cascade - see maybeAutoPlay). `landed`, if it resolved at all, would then be
-        // measuring an unrelated card in the NEW deal (ids are shuffle-independent and reused across
-        // deals - see deck.ts), so drop this flight instead of landing on a nonsensical position.
-        if (dealTokenRef.current !== p.gen || !landed) {
-          p.flight.hide()
-          endFlying(p.flyingId)
-          settleFlight()
-          return
-        }
-        p.flight.flyTo(landed.x, landed.y, () => {
-          endFlying(p.flyingId)
-          settleFlight()
-        })
-      })()
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state])
+  // How a move is made, whichever triggered it (a tap, a drop, an auto-play), and the flights waiting for its commit (see useCardMoves).
+  const {
+    completeMove: commitMove,
+    firePlay,
+    attemptDrop,
+    queueFlight,
+    clearPendingFlights
+  } = useCardMoves<FreeCellState>({
+    flights,
+    controller: () => FreeCellController,
+    resolvePile,
+    pushUndo,
+    session,
+    checkWin,
+    onPlayerMove: (from, to) => {
+      cascade.afterPlayerMove(to)
+      finish.afterPlayerMove(from)
+    },
+    isCascadeArmed: (): boolean => cascade.isArmed(),
+    ghost,
+    dropZones,
+    cardWidth,
+    dealTokenRef,
+    slotView: (pile) => (pile.zone === 'foundation' ? foundationSlotRefs.current[pile.index] : null)
+  })
 
   // Reverses a silently auto-played cascade's own flight (see FreeCellUndoMove/handleUndo below) -
   // independent of, and running concurrently with, the primary move's own flight(s) above.
@@ -463,7 +424,7 @@ function FreeCellScreenInner() {
       pending.moves.forEach((m, i) => {
         const origin = originByIndex.get(m.to.index)
         const dest = destinations[i]
-        const pile = resolvePile(m.from)
+        const pile = resolvePile(m.from, state)
         const card = pile?.find((c) => c.id === m.anchorCardId)
         if (!origin || !dest || !card) {
           unresolvedIds.push(m.anchorCardId)
@@ -517,7 +478,7 @@ function FreeCellScreenInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, winRevealed])
 
-  // Auto-play-to-foundation has two independent halves (applyMove's afterPlayerMove calls) - see
+  // Auto-play-to-foundation has two independent halves (onPlayerMove's afterPlayerMove calls) - see
   // autoPlay.ts for the full policy. This one is the safe-card cascade, which only the player's own
   // play of a card to a foundation (a tap or a drag) starts.
   const cascade = useAutoFoundationCascade<FreeCellState>({
@@ -552,10 +513,9 @@ function FreeCellScreenInner() {
     const seed = daily?.seed ?? dealSeed('freecell', settings.winnableDeals)
     const s = FreeCellController.newGame(seed)
     setUndoStack([])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingAutoMoveCardIdRef.current = []
+    clearPendingFlights()
     pendingCascadeUndoRef.current = null
     session.reset(seed)
     setWon(false)
@@ -580,10 +540,9 @@ function FreeCellScreenInner() {
     finish.suppress()
     cascade.disarm()
     setUndoStack(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingAutoMoveCardIdRef.current = []
+    clearPendingFlights()
     pendingCascadeUndoRef.current = null
     session.restore(saved.moves, saved.elapsedSeconds, saved.run)
     setWon(false)
@@ -605,37 +564,13 @@ function FreeCellScreenInner() {
     startNewGame()
   }
 
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(FreeCellController, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed('freecell')
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const { from, to, count } = result.move
-      const source = resolvePile(from) ?? []
-      void playHintGlide({ moving: source.slice(source.length - count), dest: resolvePile(to) ?? [], destFanned: to.zone === 'tableau', slot: to, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
-
   function pushUndo(prev: FreeCellState, move: MoveInfo | null) {
     setUndoStack((stack) => [...stack, { state: prev, move: { primary: move, cascaded: [] } }])
   }
 
   // Mirrors handleCardTap's forward flight, just in reverse: the card(s) being undone are still
   // sitting wherever the move left them (`move.to`) - measure that real position before reverting
-  // (the pendingAutoMoveCardIdRef effect below can only measure a DESTINATION once it's committed
+  // (usePendingFlights can only measure a DESTINATION once it's committed
   // and re-rendered, so the ORIGIN has to be captured here, synchronously against the still-current
   // state), then revert and mark `move.from` as incoming so it flies the rest of the way there
   // exactly like a fresh move would.
@@ -744,56 +679,16 @@ function FreeCellScreenInner() {
       if (peeled) shrinkLanding(primary.to, movingCards.length)
       const flyingId = beginFlying(primary.from, primary.count)
       commitState(prevState)
-      pendingAutoMoveCardIdRef.current.push({ cardId: primary.anchorCardId, to: primary.from, gen, flight, flyingId })
+      queueFlight({ cardId: primary.anchorCardId, to: primary.from, gen, flight, flyingId })
     } else {
       commitState(prevState)
       settleFlight()
     }
   }
 
-  // `silent` is for the auto-play-to-foundation feature (see maybeAutoPlay/fireAutoMove below): an
-  // auto-played card isn't a player decision, so it doesn't arm the cascade or start the finish, but it
-  // counts as a move like any other (so Auto-Move only saves taps) and is its own undo step.
-  function applyMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, opts?: { silent?: boolean }) {
-    // Reads/commits through stateRef.current (see commitState's own doc comment), not the render
-    // closure's `state` - two actions can now be triggered back-to-back before React re-renders
-    // (see PATTERN_OVERLAP_GATE), and each must build its own tryMove on top of whatever the OTHER's
-    // commitState just did, not the same stale board both closures captured.
-    const current = stateRef.current
-    if (!current) return false
-    // The card flying is the card the player grabbed (or the auto-play chose); tryMove only knows
-    // positions, so if the board moved on since - an auto-play took that very card between the grab
-    // and the drop - it would move whatever now sits there while the ghost shows a different card.
-    // Refuse instead, so a card never moves without its own flight.
-    if (moveHeadCard(current, from, count)?.id !== anchorCardId) return false
-    const result = FreeCellController.tryMove(current, { from, to, count })
-    if (result) {
-      const moveInfo: MoveInfo = { from, to, count, anchorCardId }
-      // Every move gets its own undo entry, an auto-played one included, so one Undo press takes back one card and the
-      // player can stop exactly where they want (an auto-play used to be folded into the entry of the move that set it
-      // off, see FreeCellUndoMove).
-      pushUndo(current, moveInfo)
-      commitState(result)
-      // Every move counts, the player\'s or an auto-play\'s: Auto-Move only saves taps, never score.
-      session.registerMove(runMove({ from, to, count }))
-      checkWin(result)
-      // Only the player's own play of a card to a foundation (a tap or a drag) starts the cascade; any other
-      // move of theirs stops it, so a card it uncovers is theirs to play. The finish follows any move of
-      // theirs that leaves the board solved, except one taking a card back off a foundation (see autoPlay.ts).
-      if (!opts?.silent) {
-        cascade.afterPlayerMove(to)
-        finish.afterPlayerMove(from)
-      }
-      return true
-    }
-    return false
-  }
-
-  // `s` defaults to the closure's own live `state` (every pre-existing call site) - handleCardTap
-  // passes an explicit stateRef.current instead (see its own call site below), since that call has
-  // an await gap before it and wants the board as of right now, not whatever render handleCardTap's
-  // own closure was created against (mirrors Klondike's resolvePile).
-  function resolvePile(ref: PileRef, s: FreeCellState | null = state): Card[] | null {
+  // A pile's cards on the board given (always stateRef.current's, or the board an effect ran for): never a default of the render's
+  // `state`, which can be a move behind it.
+  function resolvePile(ref: PileRef, s: FreeCellState | null): Card[] | null {
     if (!s) return null
     switch (ref.zone) {
       case 'tableau':
@@ -809,148 +704,31 @@ function FreeCellScreenInner() {
     }
   }
 
-  // Tapping any movable card sends it to its best legal destination: a foundation if one exists,
-  // otherwise the tableau pile that buries the fewest cards (see engine/autoMove.ts), otherwise an
-  // empty freecell as a last resort (see rules.ts's autoMoveHint). Tapping the same card again
-  // re-evaluates from its new position, so a card cycles through its alternatives one tap at a
-  // time rather than needing a separate destination tap.
+  // A tap's and a column drop's move: the shared one, and a word to the player when a run is refused for its length alone. (An auto-play
+  // and a freecell's drop only ever move one card, so they use commitMove itself.)
   //
-  // The move applies immediately (so game logic/undo never wait on an animation), but the card
-  // that just moved stays hidden at its destination until a ghost copy - shown at the tapped
-  // origin - flies there and lands. cardRegistry.measure() finds that destination position by
-  // measuring the real (already re-rendered) card rather than recomputing pile fan math here, so
-  // the ghost always lands exactly on top of it with no seam.
-  async function handleCardTap(ref: PileRef, cardId: string, measure: () => Promise<{ x: number; y: number }>, indexFromTop?: number) {
-    if (!state || !FreeCellController.autoMoveHint) return
-    if (undoBusyRef.current) return // see PATTERN_OVERLAP_GATE - undo still holds full exclusion
-    const move = FreeCellController.autoMoveHint(state, ref, cardId)
-    if (!move) {
-      // Nowhere legal to go - shake the card so the tap reads as "received, just stuck" rather
-      // than a dead press, with a short haptic tap alongside (see shakeAnimation.ts). Tapping mid-
-      // stack (indexFromTop > 0) with a valid run below shakes that whole run, not just the one
-      // card under the finger - it's the same "stuck" outcome for all of them. Deliberately never
-      // calls measure() - this branch has no use for the tapped card's position, so it skips
-      // paying for the measurement at all (see PileView.tsx's onPress doc comment).
-      const count = ref.zone === 'tableau' && indexFromTop !== undefined ? Math.max(1, tableauRunCount(ref.index, indexFromTop)) : 1
-      setShake({ cardId, count, token: ++shakeTokenRef.current })
-      vibration.short()
-      playInvalidSound()
-      return
-    }
-
-    // Claimed synchronously before the await below (see PATTERN_OVERLAP_GATE) - so undo (the only
-    // thing that still waits on activeFlightCountRef) sees this tap as in-flight for its whole
-    // duration, not just once completeMove lands one.
-    startFlights(1)
-    // Part of the run may still be flying in to this column (a quick tap right after a move put it there): it goes on from mid-air
-    // (inAirRun.ts).
-    const takeOff = await liftTappedRun({ ghost, from: move.from, count: move.count, measure, pile: () => resolvePile(move.from, stateRef.current), landingCount, cancelled: () => undoBusyRef.current, cardWidth })
-    if (!takeOff) {
-      settleFlight()
-      return
-    }
-
-    // No buzz here: a tap's is its press's own, at touch-down (every card is a feedback-press Pressable).
-    playCardSound()
-    if (!completeMove(move.from, move.to, move.count, cardId, takeOff.flight, { inAir: takeOff.inAir })) {
-      takeOff.flight.hide()
-      settleFlight()
-    }
-  }
-
-  // Shared tail for every successful move, whichever triggered it (tap-to-move or a manual
-  // drag's drop) - applies the move, then marks the destination "incoming" and stashes the
-  // anchor card id for the [state]-effect above to measure and fly the ghost onto, instead of it
-  // just vanishing/appearing at the destination instantly.
-  //
-  // `inAir`: a tapped run's cards still flying in to `from` (inAirRun.ts) - `flight` carries only the cards on the board, and each piece
-  // goes on from mid-air in a flight of its own, landing on top of them.
-  function completeMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, flight: DragFlightHandle, opts?: { silent?: boolean; inAir?: Card[][] }): boolean {
-    if (!applyMove(from, to, count, anchorCardId, opts)) {
-      // tableauRunCount's dimming only rules out a run that could NEVER move anywhere (the
-      // best-case cap, assuming a non-empty destination - see its own comment). A run that passed
-      // that check can still fail here specifically when the player aims it at an empty column:
-      // that column can't double as its own intermediate storage, so its real cap is one factor of
-      // 2 smaller than the best case. Since any card may start an empty column regardless of rank
-      // (canPlaceOnTableau), this capacity check is the ONLY way a >1-count move to an empty column
-      // can fail - so surface it, rather than leaving the player to guess why it silently bounced.
-      // Reads stateRef.current (not the render closure's `state`), same reasoning as applyMove's
-      // own doc comment - applyMove itself already rejected this move against the true current
-      // board, so this diagnostic should explain that same board, not a possibly-stale render.
-      const current = stateRef.current
-      if (current && to.zone === 'tableau' && count > 1) {
-        const cap = maxSupermoveCount(current, to.index)
-        if (count > cap) {
-          const freecells = countEmptyFreecells(current)
-          // Excludes `to` itself, matching what actually fed `cap` above - the destination can't
-          // double as its own intermediate storage, so this is the count of OTHER empty columns
-          // that could help, not the board's total (which would be one higher here).
-          const otherEmptyCols = countEmptyTableauColumns(current, to.index)
-          // A short title and the reason under it: as one sentence it ran past the toast's two title lines and was cut off.
-          infoToast(`Only ${cap} card${cap === 1 ? '' : 's'} can move there`, `With ${freecells} empty freecell${freecells === 1 ? '' : 's'} and ${otherEmptyCols} other empty column${otherEmptyCols === 1 ? '' : 's'}.`, undefined, { icon: 'card-multiple-outline' })
-        }
+  // tableauRunCount's dimming only rules out a run that could NEVER move anywhere (the best-case cap, assuming a non-empty destination -
+  // see its own comment). A run that passed that check can still fail here specifically when the player aims it at an empty column: that
+  // column can't double as its own intermediate storage, so its real cap is one factor of 2 smaller than the best case. Since any card
+  // may start an empty column regardless of rank (canPlaceOnTableau), this capacity check is the ONLY way a >1-count move to an empty
+  // column can fail - so surface it, rather than leaving the player to guess why it silently bounced. Reads stateRef.current (not the
+  // render closure's `state`): the move was refused against the true current board, so this should explain that same board.
+  function completeMove(...args: Parameters<CardMoves['completeMove']>): boolean {
+    if (commitMove(...args)) return true
+    const [, to, count] = args
+    const current = stateRef.current
+    if (current && to.zone === 'tableau' && count > 1) {
+      const cap = maxSupermoveCount(current, to.index)
+      if (count > cap) {
+        const freecells = countEmptyFreecells(current)
+        // Excludes `to` itself, matching what actually fed `cap` above - the destination can't double as its own intermediate storage,
+        // so this is the count of OTHER empty columns that could help, not the board's total (which would be one higher here).
+        const otherEmptyCols = countEmptyTableauColumns(current, to.index)
+        // A short title and the reason under it: as one sentence it ran past the toast's two title lines and was cut off.
+        infoToast(`Only ${cap} card${cap === 1 ? '' : 's'} can move there`, `With ${freecells} empty freecell${freecells === 1 ? '' : 's'} and ${otherEmptyCols} other empty column${otherEmptyCols === 1 ? '' : 's'}.`, undefined, { icon: 'card-multiple-outline' })
       }
-      return false
     }
-    const gen = dealTokenRef.current
-    const inAirCount = (opts?.inAir ?? []).reduce((n, piece) => n + piece.length, 0)
-    pendingAutoMoveCardIdRef.current.push({ cardId: anchorCardId, to, gen, flight, flyingId: beginFlying(to, count - inAirCount) })
-    if (inAirCount > 0) {
-      // Out of `from`'s landing count, so the cards left there show at once.
-      shrinkLanding(from, inAirCount)
-      const pieces = peelInAir(ghost, opts?.inAir ?? [], cardWidth)
-      startFlights(pieces.length)
-      for (const p of pieces) pendingAutoMoveCardIdRef.current.push({ cardId: p.anchorCardId, to, gen, flight: p.flight, flyingId: beginFlying(to, p.count) })
-    }
-    return true
-  }
-
-  // Mirrors handleCardTap's tail, but there's no tap event to supply an origin - it has to measure
-  // the card's current position itself, which is the one place this feature has an await gap
-  // before applying its move (every other mutator here either has no await at all, or - like
-  // handleUndo - captures everything it needs from the pre-move state synchronously first). Guard
-  // against something else changing state during that gap by snapshotting stateRef before the
-  // await and bailing if it no longer matches after. `stillOn` is re-checked there too: whichever
-  // automation sent this card - the cascade (its isArmed, the default) or the finish (its isAllowed,
-  // which useAutoFinish passes) - may have been ended meanwhile by the player's move elsewhere, an undo
-  // or a new deal.
-  async function firePlay(entry: AccessibleCard, to: PileRef, stillOn: () => boolean = () => cascade.isArmed()): Promise<boolean> {
-    startFlights(1)
-    const stateAtStart = stateRef.current
-    const origin = await ghost.cardRegistry.measure(entry.card.id)
-    if (!origin || stateRef.current !== stateAtStart || undoBusyRef.current || !stillOn()) {
-      settleFlight()
-      return false
-    }
-    const flight = ghost.show({ cards: [entry.card], offsetStep: 0, cardWidth }, { x: origin.x, y: origin.y })
-    if (!completeMove(entry.ref, to, 1, entry.card.id, flight, { silent: true })) {
-      flight.hide()
-      settleFlight()
-      return false
-    }
-    return true
-  }
-
-  // Drag-and-drop's own entry point into flight bookkeeping (see activeFlightCountRef's doc
-  // comment above) - claimed synchronously here, before the `hitTest` await, purely so undo (the
-  // only thing that still waits for activeFlightCountRef to hit 0 - see PATTERN_OVERLAP_GATE) sees
-  // this drop as in-flight for its whole duration, not just once completeMove lands one. Also
-  // rejects outright if undo is currently running (undo holds full mutual exclusion, not just a
-  // one-way wait - see undoBusyRef's own doc comment) - the drag's own ghost (already shown by
-  // PileView/DraggableCard well before this runs) just snaps back, same as "no legal target".
-  async function attemptDrop(from: PileRef, count: number, absoluteX: number, absoluteY: number, anchorCardId: string, flight: DragFlightHandle): Promise<boolean> {
-    if (undoBusyRef.current) return false
-    startFlights(1)
-    const target = await dropZones.hitTest(absoluteX, absoluteY)
-    if (!target || undoBusyRef.current) {
-      settleFlight()
-      return false
-    }
-    if (!completeMove(from, target, count, anchorCardId, flight)) {
-      settleFlight()
-      return false
-    }
-    return true
+    return false
   }
 
   // A card whose own coherent run (indexFromTop + 1 cards) is longer than what the current
@@ -978,6 +756,8 @@ function FreeCellScreenInner() {
     },
     [stateRef]
   )
+
+  const { shake, handleCardTap } = useTapToMove({ flights, controller: () => FreeCellController, resolvePile, runCount: tableauRunCount, completeMove, ghost, cardWidth })
 
   // Every other handler above (completeMove, handleCardTap, startFlights/settleFlight from
   // useFlightConcurrency) is a plain function/hook return rebuilt fresh every render - fine for a

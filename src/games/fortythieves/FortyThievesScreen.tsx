@@ -4,19 +4,16 @@
 // tap-to-move/drag/undo/auto-play shape), simplified by having no reserve pile and no cyclic
 // wraparound - see rules.ts for the full rules and for why its own auto-play-to-foundation is a
 // scoped reimplementation rather than a reuse of engine/autoFoundation.ts.
-import { useVibration } from '@rific/feedback-press'
-import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { HintRequest } from '@/components/autoHint'
 import { cardLayoutForRow, SPLIT_TOP_ROW_MIN_GAP, splitTopRowGroupGap } from '@/components/cardLayout'
 import { DealCardSpec, useDealAnimator } from '@/components/dealing/DealLayer'
 import { dealStaggerMs, paceFaceUpDeal } from '@/components/dealing/dealSpring'
 import { measureView } from '@/components/dealing/measureView'
-import { DragFlightHandle, useDragGhost } from '@/components/dragdrop/DragGhostLayer'
+import { useDragGhost } from '@/components/dragdrop/DragGhostLayer'
 import { DropZone } from '@/components/dragdrop/DropZone'
 import { GAME_CONTENT_PADDING, GameChrome } from '@/components/GameChrome'
 import { useGameLayout } from '@/components/gameLayout'
@@ -33,19 +30,18 @@ import { FORTYTHIEVES_RULES } from '@/constants/gameRules'
 import { AutoCompleteStep } from '@/engine/autoFoundation'
 import { FOUNDATION_SUITS } from '@/engine/foundation'
 import { AccessibleCard, PileRef } from '@/engine/gameTypes'
-import { findHint, hintCountFor, HintResult } from '@/engine/hint'
+import { hintCountFor } from '@/engine/hint'
 import { isDescendingSameSuit, runCountFrom, top } from '@/engine/pile'
 import { computeScore } from '@/engine/score'
 import { Card } from '@/engine/types'
 import { fortyThievesVariant } from '@/engine/variants'
 import { useCascadeFeedback } from '@/games/shared/cascadeFeedback'
 import { FoundationCell } from '@/games/shared/FoundationCell'
-import { showNoHintToast } from '@/games/shared/gameToasts'
-import { liftTappedRun, peelInAir } from '@/games/shared/inAirRun'
 import { LossBanner } from '@/games/shared/LossBanner'
 import { MoveInfo, UndoEntry } from '@/games/shared/undoTypes'
 import { useAutoFinish } from '@/games/shared/useAutoFinish'
 import { useAutoFoundationCascade } from '@/games/shared/useAutoFoundationCascade'
+import { useCardMoves } from '@/games/shared/useCardMoves'
 import { useColumnHandlers } from '@/games/shared/useColumnHandlers'
 import { useDailyDeal, useDealSettings } from '@/games/shared/useDailyDeal'
 import { useDeferredDeal } from '@/games/shared/useDeferredDeal'
@@ -53,10 +49,11 @@ import { useDimAfterDeal } from '@/games/shared/useDimAfterDeal'
 import { UndoGate, useFlightConcurrency } from '@/games/shared/useFlightConcurrency'
 import { useFoundationWinCheck } from '@/games/shared/useFoundationWinCheck'
 import { useGameScreenBasics } from '@/games/shared/useGameScreenBasics'
-import { useHintGlide } from '@/games/shared/useHintGlide'
+import { useHint } from '@/games/shared/useHint'
 import { useSaveInProgressBackstop } from '@/games/shared/useSaveInProgress'
 import { useStuckLossCheck } from '@/games/shared/useStuckLossCheck'
 import { useTableauMaxHeight } from '@/games/shared/useTableauMaxHeight'
+import { useTapToMove } from '@/games/shared/useTapToMove'
 import { useUndoStack } from '@/games/shared/useUndoStack'
 import { useWinReveal } from '@/games/shared/useWinReveal'
 import { WinBanner } from '@/games/shared/WinBanner'
@@ -95,7 +92,6 @@ export default withGameProviders(FortyThievesScreenInner)
 
 function FortyThievesScreenInner() {
   const { styles, dropZones, recordDealWon, recordDealAbandoned, recordHintUsed, recordUndoUsed } = useGameScreenBasics(makeStyles)
-  const { info: infoToast } = useToast()
   const { settings } = useDealSettings()
   // The move-style rule the in-progress deal was actually dealt with - deliberately not
   // re-derived from `settings` every render, same reasoning KlondikeScreen's own `klondikeDraw`
@@ -110,19 +106,9 @@ function FortyThievesScreenInner() {
   // each other - PATTERN_OVERLAP_GATE). Destructured below so every existing reference to `state`,
   // `commitState`, `flying`, `startFlights`, `settleFlight`, `undoBusyRef`, etc. keeps working
   // unchanged.
-  const { state, stateRef, commitState, flying, beginFlying, endFlying, isLanding, shrinkLanding, landingCount, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = useFlightConcurrency<FortyThievesState>()
+  const flights = useFlightConcurrency<FortyThievesState>()
+  const { state, stateRef, commitState, flying, beginFlying, isLanding, shrinkLanding, activeFlightCount, startFlights, settleFlight, undoBusyRef, runUndo, reset: resetFlightConcurrency } = flights
   const [undoStack, setUndoStack, undoStackRef] = useUndoStack<UndoEntry<FortyThievesState>>()
-  // Paired with the exact state it was computed against, rather than cleared via a [state]-effect
-  // - state is always replaced wholesale on every real change (never mutated in place - see
-  // tryMove), so comparing references during render is enough to auto-dismiss a stale hint the
-  // instant the board actually changes, with no separate effect/setState needed.
-  const [hint, setHint] = useState<{ result: HintResult; forState: FortyThievesState; skip: number } | null>(null)
-  const activeHint = hint && hint.forState === state ? hint.result : null
-  // Whether the Hint button has produced a hint at any point during the CURRENT deal - read once,
-  // at the exact instant a win is recorded (see useFoundationWinCheck's own hintsUsedRef param),
-  // to decide whether this win counts toward the "wins without hint" stat/achievement. Reset
-  // alongside the undo stack in startNewGame/restoreGame below.
-  const hintsUsedRef = useRef(false)
   const session = useGameSession()
   // Width the board may occupy - net of the side-chrome gutters in the wide (landscape) layout; the plain window width
   // (capped) in portrait. See gameLayout.ts.
@@ -135,7 +121,7 @@ function FortyThievesScreenInner() {
   const topRowGroupGap = splitTopRowGroupGap(gap)
   const tableauMaxHeight = useTableauMaxHeight(cardWidth)
   const ghost = useDragGhost()
-  const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
+  const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controllerRef.current, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
   const stockViewRef = useRef<View>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, and where the top card sits.
@@ -178,29 +164,8 @@ function FortyThievesScreenInner() {
    * independently of CardRegistry so the win cascade can still find each pile's screen position
    * after its real top card has been hidden (won-gated, see the foundation row below). */
   const foundationSlotRefs = useRef<(View | null)[]>(new Array(NUM_FOUNDATIONS).fill(null))
-  /** Flights awaiting their post-commit measurement + flight.flyTo, queued by tap-to-move
-   * (handleCardTap), drawing from the stock (handleDrawStock), undo, and auto-play (firePlay/
-   * fireDrawAndPlay) - a list (not a single slot) since these can now genuinely overlap (see
-   * useFlightConcurrency's own doc comment / PATTERN_OVERLAP_GATE): two entries queued in the same
-   * commit would otherwise clobber each other in a single ref slot, permanently stranding whichever
-   * one lost. Each entry carries its own already-created DragFlightHandle (from whichever call site
-   * queued it) to fly/hide once measured, and its own flyingId to remove exactly its own `flying`
-   * entry once it lands - see the [state]-effect below. `viaStock` measures via stockViewRef (a
-   * plain View, not per-card) instead of CardRegistry - only undoing a stock draw flies back toward
-   * the stock (this game has no waste-to-stock recycle at all, unlike Klondike, so that's the only
-   * stock-adjacent case there is); every other destination is a real per-card-registered pile.
-   * `gen` is the dealTokenRef value at the moment this flight was
-   * queued - re-checked once the async measurement below resolves, so a flight queued against a
-   * game that's since been replaced by "New Game" doesn't measure/land against the new deal's DOM
-   * (card ids are shuffle-independent and reused across deals - see deck.ts). `to` is the pile the
-   * card is headed for, so a foundation landing can fall back to that pile's own slot container when
-   * the card itself can't be measured. */
-  const pendingFlightRef = useRef<{ cardId: string; to: PileRef; viaStock?: boolean; gen: number; flyingId: number; flight: DragFlightHandle }[]>([])
-  const vibration = useVibration()
-  const { playCardSound, playInvalidSound, hapticCard } = useCardSoundEffects()
+  const { playCardSound, hapticCard } = useCardSoundEffects()
   const cascadeFeedback = useCascadeFeedback(playCardSound, hapticCard)
-  const [shake, setShake] = useState<{ cardId: string; count: number; token: number } | null>(null)
-  const shakeTokenRef = useRef(0)
 
   function startNewGame() {
     const myToken = ++dealTokenRef.current
@@ -213,10 +178,9 @@ function FortyThievesScreenInner() {
     const seed = daily?.seed ?? dealSeed(fortyThievesVariant(settings.fortyThievesRunMoves), settings.winnableDeals)
     const s = controllerRef.current.newGame(seed)
     setUndoStack([])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     session.reset(seed)
     setWon(false)
     recordedWinRef.current = false
@@ -244,10 +208,9 @@ function FortyThievesScreenInner() {
     controllerRef.current = createFortyThievesController(moves)
     setRunMoves(moves)
     setUndoStack(saved.undoStack ?? [])
-    setHint(null)
-    hintsUsedRef.current = false
+    resetHints()
     resetFlightConcurrency()
-    pendingFlightRef.current = []
+    clearPendingFlights()
     session.restore(saved.moves, saved.elapsedSeconds, saved.run)
     setWon(false)
     recordedWinRef.current = false
@@ -343,38 +306,28 @@ function FortyThievesScreenInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, winRevealed])
 
-  // Same race documented in this repo's own CLAUDE.md: measuring CardRegistry synchronously right
-  // after the setState in applyMove/handleDrawStock would find the still-mounted SOURCE card.
-  // Deferring to a [state]-keyed effect guarantees the destination card has already registered.
-  useEffect(() => {
-    if (pendingFlightRef.current.length === 0 || !state) return
-    const pending = pendingFlightRef.current
-    pendingFlightRef.current = []
-    pending.forEach((p) => {
-      ;(async () => {
-        // A destination card's registered view is the usual landing spot, but if it can't be found (a
-        // foundation card buried under a later arrival, a waste card already covered by the next
-        // draw) the pile's own slot container is card-sized and always there - fly to that rather than
-        // hiding the ghost and letting the card simply appear. A tableau column has no such container
-        // (its card position depends on the fan), so that one still falls through to the hide.
-        const landed = p.viaStock ? await measureView(stockViewRef.current) : ((await ghost.cardRegistry.measure(p.cardId)) ?? (p.to.zone === 'foundation' ? await measureView(foundationSlotRefs.current[p.to.index]) : p.to.zone === 'waste' ? await measureView(wasteViewRef.current) : null))
-        if (dealTokenRef.current !== p.gen || !landed) {
-          p.flight.hide()
-          endFlying(p.flyingId)
-          settleFlight()
-          return
-        }
-        p.flight.flyTo(landed.x, landed.y, () => {
-          endFlying(p.flyingId)
-          settleFlight()
-        })
-      })()
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state])
+  // How a move is made, whichever triggered it (a tap, a drop, an auto-play), and the flights waiting for its commit (see useCardMoves).
+  const { completeMove, firePlay, attemptDrop, queueFlight, clearPendingFlights } = useCardMoves<FortyThievesState>({
+    flights,
+    controller: () => controllerRef.current,
+    resolvePile,
+    pushUndo,
+    session,
+    checkWin,
+    onPlayerMove: (from, to) => {
+      cascade.afterPlayerMove(to)
+      finish.afterPlayerMove(from)
+    },
+    isCascadeArmed: (): boolean => cascade.isArmed(),
+    ghost,
+    dropZones,
+    cardWidth,
+    dealTokenRef,
+    slotView: (pile) => (pile.zone === 'foundation' ? foundationSlotRefs.current[pile.index] : pile.zone === 'waste' ? wasteViewRef.current : pile.zone === 'stock' ? stockViewRef.current : null)
+  })
 
   // Auto-play-to-foundation has two halves. This one only ever follows the player's own play of a card to a foundation -
-  // see useAutoFoundationCascade for the trigger model (afterPlayerMove, called from applyMove below; any
+  // see useAutoFoundationCascade for the trigger model (afterPlayerMove, called from onPlayerMove above; any
   // other move of theirs and a stock draw stop it), and rules.ts's own header comment on why this game only ever
   // fires once the whole remaining deal is provably clearable (no continuous "safe" heuristic,
   // unlike Klondike/FreeCell/Yukon/Canfield - no computeNextStep fallback to one below either).
@@ -426,30 +379,6 @@ function FortyThievesScreenInner() {
     if (state && !won && !stuck) saveGameInProgress('fortythieves', { state, undoStack, moves: session.moves, elapsedSeconds: session.getElapsed(), run: session.getRun(), config: runMoves ? 1 : 0 })
   })
 
-  // Finds one legal move (or a stock-draw suggestion) to highlight - see engine/hint.ts's
-  // findHint, which reuses the same legalMoves() every game already implements. Only highlights;
-  // the player still taps/drags the suggested card through the normal tap-to-move/drag flow.
-  function handleHint(request?: HintRequest): boolean {
-    if (!state) return false
-    const skip = hint && hint.forState === state ? hint.skip + 1 : 0
-    const result = findHint(controllerRef.current, state, skip)
-    if (result.kind === 'none') {
-      if (!request?.auto) showNoHintToast(infoToast)
-      return false
-    }
-    setHint({ result, forState: state, skip })
-    hintsUsedRef.current = true
-    recordHintUsed(variant)
-    // The glide is the Hint button's alone: Auto Hint only rings the cards.
-    if (result.kind === 'move' && !request?.auto) {
-      const { from, to, count } = result.move
-      const source = resolvePile(from) ?? []
-      void playHintGlide({ moving: source.slice(source.length - count), dest: resolvePile(to) ?? [], destFanned: to.zone === 'tableau', slot: to, cardWidth })
-    }
-    // True when pressing Hint again shows a different move: a held Hint button steps on while it is (hintHold.ts).
-    return result.kind === 'move' && result.choices > 1
-  }
-
   function pushUndo(prev: FortyThievesState, move: MoveInfo | null) {
     setUndoStack((stack) => [...stack, { state: prev, move }])
   }
@@ -478,7 +407,7 @@ function FortyThievesScreenInner() {
 
   // The ghost a plain undo of `move` flies back: the cards it takes off `move.to` as `current` has them.
   // A foundation move's own card can sit BURIED under silent auto-plays that landed on the same
-  // pile after it in a save written before every auto-play got its own undo entry (see applyMove)
+  // pile after it in a save written before every auto-play got its own undo entry (see useCardMoves)
   // - so it is found by id, not assumed to be on top, or the ghost would carry the wrong card.
   function undoGhost(move: MoveInfo, current: FortyThievesState) {
     const sourcePile = resolvePile(move.to, current)
@@ -497,7 +426,7 @@ function FortyThievesScreenInner() {
       setWon(false)
       winCascade.clear()
     }
-    // Every auto-played step is its own entry now (see applyMove), so an undo can land between two
+    // Every auto-played step is its own entry now (see useCardMoves), so an undo can land between two
     // steps of a cascade that is still armed: dropped here, or the reverted board - provably
     // finishable again - would set the cascade straight back off with no player move behind it. The
     // same for the finish: undoing a card off a solved board leaves it solved.
@@ -537,64 +466,11 @@ function FortyThievesScreenInner() {
       if (peeled) shrinkLanding(move.to, movingCards.length)
       const flyingId = beginFlying(move.from, move.count)
       commitState(prevState)
-      pendingFlightRef.current.push({ cardId: move.anchorCardId, to: move.from, viaStock: move.from.zone === 'stock', gen: dealTokenRef.current, flyingId, flight })
+      queueFlight({ cardId: move.anchorCardId, to: move.from, gen: dealTokenRef.current, flyingId, flight })
     } else {
       commitState(prevState)
       settleFlight()
     }
-  }
-
-  function applyMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, opts?: { silent?: boolean }) {
-    // Reads/commits through stateRef.current (see commitState's own doc comment), not the render
-    // closure's `state` - two actions can now be triggered back-to-back before React re-renders
-    // (see PATTERN_OVERLAP_GATE), and each must build its own tryMove on top of whatever the
-    // OTHER's commitState just did, not the same stale board both closures captured.
-    const current = stateRef.current
-    if (!current) return false
-    // The card flying is the card the player tapped or grabbed (or the auto-play chose); tryMove only knows positions, so if
-    // the board moved on since - an auto-play took that very card between the tap and now - it would move whatever now sits
-    // there, under a ghost of a different card. Refuse instead (FreeCell's moveHeadCard check).
-    const sourcePile = resolvePile(from, current)
-    if (sourcePile?.[sourcePile.length - count]?.id !== anchorCardId) return false
-    const result = controllerRef.current.tryMove(current, { from, to, count })
-    if (result) {
-      // A silent auto-play is still its own undo step (the board right before it), so the player can
-      // take a cascade back one card at a time and stop exactly where they want - it just never
-      // counts as a move (below) or arms the cascade again.
-      pushUndo(current, { from, to, count, anchorCardId })
-      commitState(result)
-      // Every move counts, the player\'s or an auto-play\'s: Auto-Move only saves taps, never score.
-      session.registerMove(runMove({ from, to, count }))
-      checkWin(result)
-      // Only the player's own play of a card to a foundation starts the cascade; any other move of theirs
-      // stops it, so a card it uncovers (the waste's next card, say) is theirs to find and play. The finish
-      // follows any move of theirs that leaves the board solved, except one taking a card back off a foundation
-      // (see useAutoFinish).
-      if (!opts?.silent) {
-        cascade.afterPlayerMove(to)
-        finish.afterPlayerMove(from)
-      }
-      return true
-    }
-    return false
-  }
-
-  //
-  // `inAir`: a tapped run's cards still flying in to `from` (inAirRun.ts) - `flight` carries only the cards on the board, and each piece
-  // goes on from mid-air in a flight of its own, landing on top of them.
-  function completeMove(from: PileRef, to: PileRef, count: number, anchorCardId: string, flight: DragFlightHandle, opts?: { silent?: boolean; inAir?: Card[][] }): boolean {
-    if (!applyMove(from, to, count, anchorCardId, opts)) return false
-    const gen = dealTokenRef.current
-    const inAirCount = (opts?.inAir ?? []).reduce((n, piece) => n + piece.length, 0)
-    pendingFlightRef.current.push({ cardId: anchorCardId, to, gen, flyingId: beginFlying(to, count - inAirCount), flight })
-    if (inAirCount > 0) {
-      // Out of `from`'s landing count, so the cards left there show at once.
-      shrinkLanding(from, inAirCount)
-      const pieces = peelInAir(ghost, opts?.inAir ?? [], cardWidth)
-      startFlights(pieces.length)
-      for (const p of pieces) pendingFlightRef.current.push({ cardId: p.anchorCardId, to, gen, flyingId: beginFlying(to, p.count), flight: p.flight })
-    }
-    return true
   }
 
   // No Mechanism A fallback here (see rules.ts's own header comment on why this game only
@@ -609,37 +485,11 @@ function FortyThievesScreenInner() {
     return nextAutoCompleteMoveWithDraws(controllerRef.current, s)
   }
 
-  // Mirrors handleCardTap's tail, but there's no tap event to supply an origin - it has to
-  // measure the card's current position itself, which is the one place this feature has an await
-  // gap before applying its move. Guard against something else changing state during that gap by
-  // snapshotting stateRef before the await and bailing if it no longer matches after. `stillWanted`
-  // is re-checked there too: whichever automation sent this card - the cascade (its isArmed, the
-  // default) or the finish (its isAllowed, which useAutoFinish passes) - may have been ended meanwhile
-  // by the player's move elsewhere, an undo or a new deal.
-  // Resolves once the move is COMMITTED (true) or refused (false), not when it lands - which is what
-  // lets the cascade send the next card while this one is still flying.
-  async function firePlay(entry: AccessibleCard, to: PileRef, stillWanted: () => boolean = () => cascade.isArmed()): Promise<boolean> {
-    startFlights(1)
-    const stateAtStart = stateRef.current
-    const origin = await ghost.cardRegistry.measure(entry.card.id)
-    if (!origin || stateRef.current !== stateAtStart || undoBusyRef.current || !stillWanted()) {
-      settleFlight()
-      return false
-    }
-    const flight = ghost.show({ cards: [entry.card], offsetStep: 0, cardWidth }, { x: origin.x, y: origin.y })
-    if (!completeMove(entry.ref, to, 1, entry.card.id, flight, { silent: true })) {
-      flight.hide()
-      settleFlight()
-      return false
-    }
-    return true
-  }
-
   // Only ever called by the win-completing sweep once a stock card is provably about to go straight
   // to its foundation (see engine/autoFoundation.ts's 'drawAndPlay' step) - draws AND plays it in
   // one committed state change, animated as one continuous flight straight from the stock pile,
   // skipping the ordinary "land on waste first" stop entirely (the confirmed sweep visual). It counts
-  // as two moves, like every auto-play (see applyMove), and each half is its own undo step: the draw (the board before it) and then the waste-to-foundation play
+  // as two moves, like every auto-play (see useCardMoves), and each half is its own undo step: the draw (the board before it) and then the waste-to-foundation play
   // (the board after the draw). Both are kinds handleUndo already flies, so the first Undo sends the
   // card back to the waste and the next one back into the stock.
   async function fireDrawAndPlay(entry: AccessibleCard, to: PileRef) {
@@ -666,22 +516,7 @@ function FortyThievesScreenInner() {
     session.registerMove('d')
     session.registerMove(runMove({ from: entry.ref, to, count: 1 }))
     checkWin(result)
-    pendingFlightRef.current.push({ cardId: entry.card.id, to, gen: dealTokenRef.current, flyingId, flight })
-  }
-
-  async function attemptDrop(from: PileRef, count: number, absoluteX: number, absoluteY: number, anchorCardId: string, flight: DragFlightHandle): Promise<boolean> {
-    if (undoBusyRef.current) return false
-    startFlights(1)
-    const target = await dropZones.hitTest(absoluteX, absoluteY)
-    if (!target || undoBusyRef.current) {
-      settleFlight()
-      return false
-    }
-    if (!completeMove(from, target, count, anchorCardId, flight)) {
-      settleFlight()
-      return false
-    }
-    return true
+    queueFlight({ cardId: entry.card.id, to, gen: dealTokenRef.current, flyingId, flight })
   }
 
   function tableauRunCount(colIndex: number, indexFromTop: number): number {
@@ -691,10 +526,10 @@ function FortyThievesScreenInner() {
   }
 
   // `opts.sweep` marks this as an automatic step of the win-completing sweep (see the shared
-  // cascade hook's own fireDraw callback above) rather than a genuine player tap. Like every auto-play (see applyMove)
+  // cascade hook's own fireDraw callback above) rather than a genuine player tap. Like every auto-play (see useCardMoves)
   // it counts as a move and is its own undo step.
   async function handleDrawStock(opts?: { sweep?: boolean }) {
-    // Reads via stateRef.current, not the closure `state` - see applyMove's identical comment.
+    // Reads via stateRef.current, not the closure `state` - see useCardMoves.
     const current = stateRef.current
     if (won || !current || !controllerRef.current.drawStock) return
     if (undoBusyRef.current) return // see PATTERN_OVERLAP_GATE - undo still holds full exclusion
@@ -748,13 +583,12 @@ function FortyThievesScreenInner() {
 
     pushUndo(board, move)
     commitState(result)
-    pendingFlightRef.current.push({ cardId: drawnCard.id, to: { zone: 'waste', index: 0 }, gen: dealTokenRef.current, flyingId, flight })
+    queueFlight({ cardId: drawnCard.id, to: { zone: 'waste', index: 0 }, gen: dealTokenRef.current, flyingId, flight })
   }
 
-  // `s` defaults to the closure's own live `state` (every pre-existing call site) - handleUndo
-  // passes an explicit state (stateRef.current) instead, since that call has an await gap before it
-  // reads this and can't rely on whichever `state` its own closure happened to capture.
-  function resolvePile(ref: PileRef, s: FortyThievesState | null = state): Card[] | null {
+  // A pile's cards on the board given (always stateRef.current's, or the board an effect ran for): never a default of the render's
+  // `state`, which can be a move behind it.
+  function resolvePile(ref: PileRef, s: FortyThievesState | null): Card[] | null {
     if (!s) return null
     switch (ref.zone) {
       case 'tableau':
@@ -768,34 +602,8 @@ function FortyThievesScreenInner() {
     }
   }
 
-  async function handleCardTap(ref: PileRef, cardId: string, measure: () => Promise<{ x: number; y: number }>, indexFromTop?: number) {
-    if (!state || !controllerRef.current.autoMoveHint) return
-    if (undoBusyRef.current) return // see PATTERN_OVERLAP_GATE - undo still holds full exclusion
-    const move = controllerRef.current.autoMoveHint(state, ref, cardId)
-    if (!move) {
-      const count = ref.zone === 'tableau' && indexFromTop !== undefined ? Math.max(1, tableauRunCount(ref.index, indexFromTop)) : 1
-      setShake({ cardId, count, token: ++shakeTokenRef.current })
-      vibration.short()
-      playInvalidSound()
-      return
-    }
-
-    startFlights(1)
-    // Part of the run may still be flying in to this column (a quick tap right after a move put it there): it goes on from mid-air
-    // (inAirRun.ts).
-    const takeOff = await liftTappedRun({ ghost, from: move.from, count: move.count, measure, pile: () => resolvePile(move.from, stateRef.current), landingCount, cancelled: () => undoBusyRef.current, cardWidth })
-    if (!takeOff) {
-      settleFlight()
-      return
-    }
-
-    // No buzz here: a tap's is its press's own, at touch-down (every card is a feedback-press Pressable).
-    playCardSound()
-    if (!completeMove(move.from, move.to, move.count, cardId, takeOff.flight, { inAir: takeOff.inAir })) {
-      takeOff.flight.hide()
-      settleFlight()
-    }
-  }
+  // Tap-to-move, and the shake of a card with nowhere to go (see useTapToMove).
+  const { shake, handleCardTap } = useTapToMove({ flights, controller: () => controllerRef.current, resolvePile, runCount: tableauRunCount, completeMove, ghost, cardWidth })
 
   // How a column card moves (useColumnHandlers' getRunCount): with the same-suit run on top of it when the deal allows runs,
   // else only the top card. Rebuilt only when that rule changes.
@@ -803,7 +611,7 @@ function FortyThievesScreenInner() {
   // Each column's drag config and tap handler, built once so PileView's memo holds: a column re-renders only when it changes.
   const columns = useColumnHandlers(state?.tableau.length ?? 0, dropZones, columnRuns, {
     // Claims a flight slot so undo sees the drop as in flight for its whole duration (activeFlightCountRef); refused while an
-    // undo runs (see attemptDrop on why undo holds full mutual exclusion).
+    // undo runs (see useCardMoves on why undo holds full mutual exclusion).
     onDrop: (colIndex, to, count, anchorCardId, flight) => {
       if (undoBusyRef.current) return false
       startFlights(1)

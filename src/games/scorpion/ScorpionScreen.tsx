@@ -203,8 +203,8 @@ function ScorpionScreenInner() {
    * flight was queued - re-checked once the async measurement below resolves, so a flight queued
    * against a game that's since been replaced by "New Game" doesn't measure/land against the new
    * deal's DOM (card ids are shuffle-independent and reused across deals - see engine/deck.ts).
-   * Mirrors Klondike's own pendingFlightRef, minus the viaStock/fast/sweep flight variants Scorpion
-   * has no equivalent of (no foundation auto-play, and the assisted stock's own multi-card burst
+   * Mirrors usePendingFlights' own queue, minus the landings on a foundation, stock or waste slot
+   * Scorpion has no equivalent of (no foundation auto-play, and the assisted stock's own multi-card burst
    * flies via the separate DealLayer-based pendingStockDealRef below, not through `ghost`). */
   const pendingFlightRef = useRef<{ cardId: string; gen: number; flyingId: number; flight: DragFlightHandle }[]>([])
   /** The assisted stock's one-shot deal(s) awaiting their post-commit measurement + deal.start()

@@ -135,7 +135,7 @@ export interface FlightConcurrency<TState> {
   runUndo(gate: () => UndoGate, run: () => unknown, opts?: UndoRequestOptions): Promise<boolean>
   /** Resets every piece of concurrency bookkeeping this hook owns (but NOT `state` itself - call
    * commitState/set state separately) - call from a fresh deal/restore, alongside resetting
-   * whatever other per-game refs (pendingFlightRef, dealTokenRef, ...) that screen owns on its own. */
+   * whatever else that screen keeps (usePendingFlights' queue, dealTokenRef, ...). */
   reset(): void
 }
 
@@ -148,13 +148,10 @@ export interface FlightConcurrency<TState> {
  * auto-play, stock-draw) can safely run concurrently with each other, since each one's flight is
  * purely a cosmetic overlay on top of a board that already updated synchronously.
  *
- * Deliberately does NOT own `pendingFlightRef`/`dealTokenRef`/`ghost`-style per-game plumbing - the
- * exact shape of "what to measure and fly once a move commits" (does it need a stock-pile
- * container ref, a per-card CardRegistry lookup, a multi-card DealLayer fan, ...) varies enough
- * per game that generalizing it here would cost more clarity than it saves. Each screen still owns
- * its own `useRef<PendingEntry[]>([])` queue(s) and `[state]`-keyed effect(s) to drain them,
- * exactly as before - this hook only replaces the state/commitState/flying/activeFlightCount/
- * undoBusyRef bookkeeping around them.
+ * Deliberately does NOT own what to measure and fly once a move commits: one card's or run's flight is
+ * usePendingFlights' (through useCardMoves or useWasteMoves), while a multi-card DealLayer fan, a stock
+ * deal or a legacy cascade's return stays a queue and a `[state]`-keyed effect of the screen's own, as
+ * does every flight of the games that don't use those hooks (Spider, Scorpion, Pyramid, Aces Up).
  */
 export function useFlightConcurrency<TState>(): FlightConcurrency<TState> {
   const [state, setState] = useState<TState | null>(null)
