@@ -1,15 +1,16 @@
 import { getBlendedColor } from '@rific/auto-paper'
+import { SegmentedButtons } from '@rific/feedback-press'
 import { getAchievementCatalogRows } from '@tastic/achievements'
 import { AchievementRow, LOCKED_BADGE_COLOR, StatRow, StatSection, useWellColors } from '@tastic/hud/chrome'
 import { type PackStatsReset, type PackStatsSectionsProps, Staged } from '@tastic/shell'
 import { type ComponentType, useState } from 'react'
 import { StyleSheet } from 'react-native'
-import { SegmentedButtons, Text, useTheme } from 'react-native-paper'
+import { Text, useTheme } from 'react-native-paper'
 
 import { DailyCalendar } from '@/components/daily/DailyCalendar'
 import { PlayCalendar } from '@/components/PlayCalendar'
 import { type GameFilter, RecordsList } from '@/components/RecordsList'
-import { SEGMENT_RADIUS, SEGMENT_THEME } from '@/components/segmentedButtons'
+import { SEGMENT_RADIUS } from '@/components/segmentedButtons'
 import { GUEST_PLAYER_ID } from '@/constants/player'
 import { parFor, playerParFor, vsParShort } from '@/engine/par'
 import type { TopWinsBoard } from '@/engine/topWins'
@@ -193,7 +194,7 @@ export function RecordsTab({ profileId, gameId, gameIds }: PackStatsSectionsProp
     <>
       {/* The Daily Deals won, a day at a time (Jay, 2026-11-20); Guest never plays one */}
       {profileId !== GUEST_PLAYER_ID && <DailyCalendar profileId={profileId} gameIds={gameIds} />}
-      <SegmentedButtons value={board} onValueChange={(value) => setBoard(value as TopWinsBoard)} buttons={BOARDS} theme={SEGMENT_THEME} style={[styles.boards, { backgroundColor: colors.surface }]} />
+      <SegmentedButtons value={board} onValueChange={(value) => setBoard(value as TopWinsBoard)} buttons={BOARDS} style={[styles.boards, { backgroundColor: colors.surface }]} />
       <RecordsList board={board} topWins={topWins} stats={stats} profiles={profiles} profileId={profileId} game={(gameId ?? 'all') as GameFilter} />
     </>
   )

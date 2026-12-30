@@ -275,7 +275,6 @@ From the 2026-12-24 review of all eleven released apps. Everything here was foun
 - **`commaString`.** `src/utils/commaString.ts` is identical to AlphaTastic's and HexFleet's, and wrong for decimals (`1234.5678` gives `1,234.5,678`). One fixed copy belongs in `@rific/core`.
 - **Jest mocks.** The reanimated, gesture-handler, expo-router and worklets mocks are written per app (seven to nine variants of each across the fleet). They belong in `@infinitetoken/jest-config`.
 - **`PassCover`.** `src/games/table/PassCover.tsx` here and `src/shared/turns/PassCover.tsx` in AtlasTastic share most of their lines. It belongs in a `@tastic` package.
-- **`SEGMENT_THEME`.** `src/components/segmentedButtons.ts:11` defines `{ roundness: 3.8 }`. `@rific/feedback-press` 0.15.1 ships it.
 - **Settings rows.** Hand-copied at `src/components/SettingsSections.tsx:144,219`, and the `toggleButton` style at `:291-295` lacks the press reach the other apps' rows have (`marginHorizontal: -12`, `paddingHorizontal: 12`).
 - **`SettingsSection`.** Duplicated with AlphaTastic and Crumby (reported).
 - **`toastStackFrame`.** `src/components/ThemedToaster.tsx:8-37` has its own, with the older placement inside the title band. The shell's puts toasts below the header (Jay, 2026-12-17). See the decision below.

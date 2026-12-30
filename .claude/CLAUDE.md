@@ -150,7 +150,7 @@ Rules that cross all of it (`notes/project-structure.md`):
 
 - **The felt is ONE `TableBackground`, at the root behind the whole stack** (the pack's `Backdrop`). No screen paints its own background, `GameLoading` included.
 - The status bar is set by the stack's screen options (`useScreenOptions`), never by a `StatusBar` component.
-- Every `SegmentedButtons` takes `theme={SEGMENT_THEME}`: without it iOS smears the end segments' borders. A test scans for it.
+- Every `SegmentedButtons` comes from `@rific/feedback-press`, never Paper, with no `theme` or `density`: its own rounding keeps iOS from smearing the end segments' borders. A test scans for it.
 - The Monogram card back is the selected player's tag. Geometric is the default back.
 - Icons and splash are four files in `assets/images/`; the splash art and the Android adaptive icon differ from the fleet's on purpose.
 - Safari leaves a shadow behind when a card is removed: see the notes before changing card shadows or wrappers.
