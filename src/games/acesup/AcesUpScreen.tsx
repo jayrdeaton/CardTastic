@@ -21,6 +21,7 @@ import { useVibration } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
 import { CardSizeProvider } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -129,8 +130,8 @@ function AcesUpScreenInner() {
   const ghost = useDragGhost()
   const playHintGlide = useHintGlide(state, ghost.cardRegistry, dropZones)
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
-  const discardViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
+  const discardViewRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   const dealTokenRef = useRef(0)
   const scheduleDeal = useDeferredDeal(state, dealTokenRef, runDeal)

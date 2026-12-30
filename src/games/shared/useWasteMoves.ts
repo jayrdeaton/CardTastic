@@ -1,6 +1,6 @@
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject } from 'react'
-import { View } from 'react-native'
 
 import { measureView } from '@/components/dealing/measureView'
 import { DragFlightHandle, DragGhostController } from '@/components/dragdrop/DragGhostLayer'
@@ -69,8 +69,8 @@ export function useWasteMoves<TState extends { waste: Card[] }>({
   ghost: DragGhostController
   cardWidth: number
   dealTokenRef: RefObject<number>
-  stockViewRef: RefObject<View | null>
-  wasteViewRef: RefObject<View | null>
+  stockViewRef: RefObject<ViewInstance | null>
+  wasteViewRef: RefObject<ViewInstance | null>
 }): WasteMoves {
   const { stateRef, commitState, beginFlying, startFlights, settleFlight, undoBusyRef, runUndo } = flights
   const { playCardSound, hapticCard } = useCardSoundEffects()

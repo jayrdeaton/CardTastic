@@ -1,5 +1,6 @@
 import { Pressable } from '@rific/feedback-press'
 import { type TableColors, useCardSize } from '@tastic/cards'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import React, { RefObject, useMemo } from 'react'
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
 
@@ -92,13 +93,13 @@ interface StockWasteProps {
   /** Ref to the stock pile's wrapping View, for measuring its screen position as the deal
    * animation's flight origin (see components/dealing/DealLayer.tsx) - the stock card itself isn't
    * registered in CardRegistry the way draggable cards are. */
-  stockRef?: RefObject<View | null>
+  stockRef?: RefObject<ViewInstance | null>
   /** Ref to the waste slot's wrapping View, for measuring its screen position as a deal-style
    * flight's shared origin/destination (e.g. a stock recycle, which moves the whole waste pile back
    * to stock at once) - the waste area itself isn't a single registrable card the way wasteTop is,
    * since a recycle can move more cards than are ever individually rendered (see wasteBehind's
    * "only 2 decorative slots" cap above). */
-  wasteRef?: RefObject<View | null>
+  wasteRef?: RefObject<ViewInstance | null>
   /** True while the stock slot's own real content (card or empty/recycle placeholder) is mid-flight
    * elsewhere and should stay invisible, showing whatever it displayed a moment before instead - the
    * same "freeze the outgoing look, don't reveal the incoming one early" treatment wasteTop already

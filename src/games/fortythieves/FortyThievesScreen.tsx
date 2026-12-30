@@ -6,6 +6,7 @@
 // scoped reimplementation rather than a reuse of engine/autoFoundation.ts.
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -123,9 +124,9 @@ function FortyThievesScreenInner() {
   const ghost = useDragGhost()
   const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controllerRef.current, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, and where the top card sits.
-  const wasteViewRef = useRef<View>(null)
+  const wasteViewRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   // Nothing is dimmed while the deal is in the air; the whole board dims at once when it has landed (see useDimAfterDeal).
   const dimAfterDeal = useDimAfterDeal()
@@ -163,7 +164,7 @@ function FortyThievesScreenInner() {
   /** One ref per foundation slot's own container (see FoundationCell's slotRef) - measured
    * independently of CardRegistry so the win cascade can still find each pile's screen position
    * after its real top card has been hidden (won-gated, see the foundation row below). */
-  const foundationSlotRefs = useRef<(View | null)[]>(new Array(NUM_FOUNDATIONS).fill(null))
+  const foundationSlotRefs = useRef<(ViewInstance | null)[]>(new Array(NUM_FOUNDATIONS).fill(null))
   const { playCardSound, hapticCard } = useCardSoundEffects()
   const cascadeFeedback = useCascadeFeedback(playCardSound, hapticCard)
 

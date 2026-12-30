@@ -1,3 +1,4 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import React from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 
@@ -10,7 +11,7 @@ const styles = StyleSheet.create({ hidden: { opacity: 0 }, layer: { pointerEvent
 // Native needs nothing: pointerEvents 'none' there covers every subview.
 const inertOnWeb =
   Platform.OS === 'web'
-    ? (el: View | null) => {
+    ? (el: ViewInstance | null) => {
         if (el) (el as unknown as { inert: boolean }).inert = true
       }
     : undefined

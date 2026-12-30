@@ -1,5 +1,5 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject, useState } from 'react'
-import { View } from 'react-native'
 
 import { PileRef } from '@/engine/gameTypes'
 
@@ -18,7 +18,7 @@ function key(ref: PileRef): string {
   return `${ref.zone}:${ref.index}`
 }
 
-function measure(view: View): Promise<Rect | null> {
+function measure(view: ViewInstance): Promise<Rect | null> {
   return new Promise((resolve) => {
     view.measureInWindow((x, y, width, height) => {
       resolve(width === 0 && height === 0 ? null : { x, y, width, height })
@@ -32,9 +32,9 @@ function measure(view: View): Promise<Rect | null> {
  * stays correct across scrolling, layout changes, and orientation changes.
  */
 export class DropZoneRegistry {
-  private zones = new Map<string, RefObject<View | null>>()
+  private zones = new Map<string, RefObject<ViewInstance | null>>()
 
-  register(ref: PileRef, view: RefObject<View | null>) {
+  register(ref: PileRef, view: RefObject<ViewInstance | null>) {
     this.zones.set(key(ref), view)
   }
 

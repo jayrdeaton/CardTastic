@@ -1,6 +1,6 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { act, renderHook } from '@testing-library/react-native'
 import { useRef } from 'react'
-import { View } from 'react-native'
 
 import { DragFlightHandle, DragGhostController } from '@/components/dragdrop/DragGhostLayer'
 import { DropZoneRegistry } from '@/components/dragdrop/DropZoneRegistry'
@@ -46,7 +46,7 @@ async function setup(board: Board) {
   const registerMove = jest.fn()
   const onPlayerMove = jest.fn()
   const armed = { current: true }
-  const slot = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(70, 80, 40, 60) } as unknown as View
+  const slot = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(70, 80, 40, 60) } as unknown as ViewInstance
 
   const { result } = await renderHook(() => {
     const flights = useFlightConcurrency<Board>()

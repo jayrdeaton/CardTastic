@@ -4,6 +4,7 @@
 // foundation at all (so no engine/autoFoundation.ts cascade), and there's no multi-card run drag.
 import { useVibration } from '@rific/feedback-press'
 import { CardSizeProvider } from '@tastic/cards'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -105,11 +106,11 @@ function GolfScreenInner() {
   const ghost = useDragGhost()
   const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, so its measured rect is the card's own. Used as the
   // win cascade's single chain origin (see runWinCascade) - the real waste top card is hidden once the win is revealed
   // (wasteTopCard below), same as every other game's own foundation/discard pile during its cascade.
-  const wasteViewRef = useRef<View>(null)
+  const wasteViewRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   // Nothing is dimmed while the deal is in the air; the whole board dims at once when it has landed (see useDimAfterDeal).
   const dimAfterDeal = useDimAfterDeal()

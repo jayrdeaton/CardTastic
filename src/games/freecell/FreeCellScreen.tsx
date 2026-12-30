@@ -1,5 +1,6 @@
 import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -161,7 +162,7 @@ function FreeCellScreenInner() {
   // pendingCascadeUndoRef documents.
   const pendingCascadeUndoRef = useRef<{ moves: MoveInfo[]; gen: number } | null>(null)
   const deal = useDealAnimator()
-  const dealOriginRef = useRef<View>(null)
+  const dealOriginRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   // Separate from dealHiddenIds (which tracks each tableau card's own landing) - the deck
   // placeholder should read as exhausted the moment the LAST card actually leaves it, not once
@@ -198,7 +199,7 @@ function FreeCellScreenInner() {
    * independently of CardRegistry so the win cascade can find each pile's screen position whether
    * or not its real King is drawn (the container is card-sized and always mounted; the piles only
    * blank once the cascade has taken over, see cascadeHandoff in runWinCascade). */
-  const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
+  const foundationSlotRefs = useRef<(ViewInstance | null)[]>(new Array(4).fill(null))
   const { playCardSound, hapticCard } = useCardSoundEffects()
   const cascadeFeedback = useCascadeFeedback(playCardSound, hapticCard)
 

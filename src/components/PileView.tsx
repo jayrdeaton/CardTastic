@@ -1,5 +1,6 @@
 import { callWorkletCallback, useWorkletCallback } from '@rific/core'
 import { faceUpFanOffset, useCardSize } from '@tastic/cards'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
@@ -324,7 +325,7 @@ const DraggableTableauCard = memo(function DraggableTableauCard({ card, selected
  * mounts in this one's place when its flight lands.
  */
 const FlyingCardSlot = memo(function FlyingCardSlot({ cardId, top, width, height }: { cardId: string; top: number; width: number; height: number }) {
-  const ref = useRef<View>(null)
+  const ref = useRef<ViewInstance>(null)
   const { cardRegistry } = useDragGhost()
   useEffect(() => {
     cardRegistry.register(cardId, ref)

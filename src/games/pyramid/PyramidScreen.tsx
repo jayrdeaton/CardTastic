@@ -3,6 +3,7 @@ import { useVibration } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
 import { CARD_ASPECT, CardSizeProvider } from '@tastic/cards'
 import { type RunAction, runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
@@ -471,10 +472,10 @@ function PyramidScreenInner() {
   const vibration = useVibration()
   const { playCardSound, playInvalidSound, hapticCard } = useCardSoundEffects()
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
-  const wasteViewRef = useRef<View>(null)
-  const triangleViewRef = useRef<View>(null)
-  const discardViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
+  const wasteViewRef = useRef<ViewInstance>(null)
+  const triangleViewRef = useRef<ViewInstance>(null)
+  const discardViewRef = useRef<ViewInstance>(null)
   const [pyramidHiddenIds, setPyramidHiddenIds] = useState<Set<string>>(new Set())
   // Covered cells are not dimmed while the deal is in the air; the whole pyramid dims at once when it has landed (see
   // useDimAfterDeal - fed through `dimHold` below, so the release fades each covered cell in instead of popping it on).

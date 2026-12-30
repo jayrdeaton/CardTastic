@@ -1,6 +1,6 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { act, renderHook } from '@testing-library/react-native'
 import { useRef } from 'react'
-import { View } from 'react-native'
 
 import { DragFlightHandle, DragGhostController } from '@/components/dragdrop/DragGhostLayer'
 import { Card } from '@/engine/types'
@@ -20,7 +20,7 @@ interface Board {
 
 const card = (id: string) => ({ id }) as Card
 const ids = (cards: Card[] | undefined) => cards?.map((c) => c.id)
-const slot = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(10, 20, 40, 60) } as unknown as View
+const slot = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(10, 20, 40, 60) } as unknown as ViewInstance
 
 function drawStock({ column, stock, waste }: Board): Board | null {
   if (stock.length === 0) return null

@@ -1,10 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
-import MaskedView from '@react-native-masked-view/masked-view'
-import { ReactElement } from 'react'
+import MaskedViewModule from '@react-native-masked-view/masked-view'
+import { ComponentType, ReactElement, ReactNode } from 'react'
 import { Platform, StyleSheet, TextStyle, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { ParMedal } from '@/engine/par'
+
+// Its own declaration (0.3.2) loses its props under React Native's strict types, so they're given here.
+const MaskedView = MaskedViewModule as unknown as ComponentType<{ children?: ReactNode; maskElement: ReactElement }>
 
 /**
  * Each medal's metal, top to bottom: a touch lighter at the top, a touch deeper at the bottom, no hard step. Jay, 2026-10-17: the

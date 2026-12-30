@@ -1,6 +1,6 @@
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject } from 'react'
-import { View } from 'react-native'
 
 import { DragFlightHandle, DragGhostController } from '@/components/dragdrop/DragGhostLayer'
 import { DropZoneRegistry } from '@/components/dragdrop/DropZoneRegistry'
@@ -80,7 +80,7 @@ export function useCardMoves<TState>({
   dropZones: DropZoneRegistry
   cardWidth: number
   dealTokenRef: RefObject<number>
-  slotView: (pile: PileRef) => View | null
+  slotView: (pile: PileRef) => ViewInstance | null
 }): CardMoves {
   const { stateRef, commitState, beginFlying, shrinkLanding, startFlights, settleFlight, undoBusyRef } = flights
   const { queueFlight, clearPendingFlights } = usePendingFlights({ flights, ghost, dealTokenRef, slotView })

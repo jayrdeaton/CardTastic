@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native'
 
 /* ---------------------------------------------------------------------------------------------
@@ -46,7 +46,7 @@ export function boardHoldHeight(offset: number, viewportHeight: number): number 
 
 /** `movesCount` is the deal's move count (GameChrome's own prop): it only ever drops when a new deal starts. */
 export function useBoardScroll(movesCount: number) {
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const [viewportHeight, setViewportHeight] = useState(0)
   const [contentHeight, setContentHeight] = useState(0)
   const [holdHeight, setHoldHeight] = useState(0)

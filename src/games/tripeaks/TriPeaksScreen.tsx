@@ -7,6 +7,7 @@
 // derived fresh from rules.ts's childIndices adjacency rather than reusing Pyramid's cardPosition.
 import { useVibration } from '@rific/feedback-press'
 import { CARD_ASPECT, CardSizeProvider } from '@tastic/cards'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -180,17 +181,17 @@ function TriPeaksScreenInner() {
   const ghost = useDragGhost()
   const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, so its measured rect is the card's own. Used
   // as the win cascade's single chain origin, since the waste/build pile is TriPeaks' only "foundation-equivalent" pile, same as
   // Golf - the real waste top card is hidden once won (wasteTopCard below).
-  const wasteViewRef = useRef<View>(null)
+  const wasteViewRef = useRef<ViewInstance>(null)
   // The 28-cell board container - tableau destinations resolve as pure math against this origin
   // (see buildCardPositions), not per-card CardRegistry measurement, since most of the 28 slots
   // start covered and therefore never register into CardRegistry at all (a covered cell registers
   // nothing - see TriPeaksCell). Same reasoning Pyramid's own triangleViewRef/cardPosition
   // combination uses for its own deal, generalized here to 3 peaks instead of 1 uniform triangle.
-  const peaksViewRef = useRef<View>(null)
+  const peaksViewRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   const dealTokenRef = useRef(0)
   const scheduleDeal = useDeferredDeal(state, dealTokenRef, runDeal)

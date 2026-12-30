@@ -1,4 +1,5 @@
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -144,7 +145,7 @@ function YukonScreenInner() {
   const ghost = useDragGhost()
   const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controller, resolvePile, variant: 'yukon', recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
-  const dealOriginRef = useRef<View>(null)
+  const dealOriginRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   // Separate from dealHiddenIds (which tracks each tableau card's own landing) - the deck
   // placeholder should read as exhausted the moment the LAST card actually leaves it, not once
@@ -177,7 +178,7 @@ function YukonScreenInner() {
    * independently of CardRegistry so the win cascade can still find each pile's screen position
    * after its real King has been hidden (won-gated, see the foundation row below), at which point
    * that card is no longer CardRegistry-registered at all. */
-  const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
+  const foundationSlotRefs = useRef<(ViewInstance | null)[]>(new Array(4).fill(null))
   /** A cascade-undo return flight awaiting its post-commit per-card measurement, mirroring
    * usePendingFlights' own deferral reasoning - see the [state]-effect below and
    * groupCascadedByFoundation's doc comment. Independent of that queue: the primary card's

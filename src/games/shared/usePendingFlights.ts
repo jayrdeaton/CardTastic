@@ -1,5 +1,5 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject, useEffect, useRef } from 'react'
-import { View } from 'react-native'
 
 import { measureView } from '@/components/dealing/measureView'
 import { DragFlightHandle, DragGhostController } from '@/components/dragdrop/DragGhostLayer'
@@ -51,7 +51,7 @@ export function usePendingFlights<TState>({
   dealTokenRef: RefObject<number>
   /** The pile's own card-sized container (always there, whatever card it shows), or null for a pile that has none: a column's card
    * position depends on its fan. */
-  slotView: (pile: PileRef) => View | null
+  slotView: (pile: PileRef) => ViewInstance | null
 }): PendingFlights {
   const { state, endFlying, settleFlight } = flights
   const pendingFlightRef = useRef<PendingFlight[]>([])

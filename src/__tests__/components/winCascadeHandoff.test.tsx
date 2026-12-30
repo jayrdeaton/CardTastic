@@ -105,7 +105,7 @@ const isDrawn = (id: string) => {
   return true
 }
 const positionOf = (id: string) => {
-  const style = StyleSheet.flatten(screen.getByTestId(`ghost-${id}`).parent!.props.style as ViewStyle)
+  const style = StyleSheet.flatten(screen.getByTestId(`ghost-${id}`).parent!.props.style as ViewStyle)!
   const [{ translateX }, { translateY }] = style.transform as [{ translateX: number }, { translateY: number }]
   return { x: translateX, y: translateY }
 }

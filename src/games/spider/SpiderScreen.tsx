@@ -2,6 +2,7 @@ import { Pressable, useVibration } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
 import { CardSizeProvider, faceUpFanOffset, useCardSize } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
@@ -449,7 +450,7 @@ function SpiderScreenInner() {
   /** One ref per completed-sequence slot below - unlike a foundation pile's own card, these slots
    * have no per-card CardRegistry registration (there's no single occupant identity to track, just
    * "is this run done or not") - measured the same plain-view way Pyramid's discard pile is. */
-  const completedSlotRefs = useRef<(View | null)[]>(new Array(8).fill(null))
+  const completedSlotRefs = useRef<(ViewInstance | null)[]>(new Array(8).fill(null))
   /** Slots whose real card is hidden while a sequence flight is en route to them (see
    * completeMoveWithSequenceFlight/handleDrawStock) - the same "hide the destination until the
    * ghost visually catches up" technique dealHiddenIds/flying already use elsewhere in this file. */
@@ -1910,7 +1911,7 @@ function CompletedSlotCard({ card }: { card: Card | undefined }) {
  * DragGhostLayer/DealLayer use for their own non-interactive card copies. */
 function StockPacket({ index, style }: { index: number; style: StyleProp<ViewStyle> }) {
   const ghost = useDragGhost()
-  const viewRef = useRef<View>(null)
+  const viewRef = useRef<ViewInstance>(null)
 
   useEffect(() => {
     const id = stockPacketId(index)

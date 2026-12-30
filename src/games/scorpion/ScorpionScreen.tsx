@@ -10,6 +10,7 @@
 import { useVibration } from '@rific/feedback-press'
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -85,7 +86,7 @@ function allTableauCardIds(tableau: Card[][]): Set<string> {
  * (see SpiderScreen.tsx), just a single packet instead of a fan of up to 5. */
 function StockPacket({ onPress, highlighted }: { onPress: () => void; highlighted?: boolean }) {
   const ghost = useDragGhost()
-  const viewRef = useRef<View>(null)
+  const viewRef = useRef<ViewInstance>(null)
 
   useEffect(() => {
     ghost.cardRegistry.register(STOCK_PACKET_ID, viewRef)
@@ -176,7 +177,7 @@ function ScorpionScreenInner() {
   /** One ref per tableau column's own container, measured independently of CardRegistry: the win cascade's chain
    * origin (a completed run's King slot - the top of its fan). Mirrors Canfield's own foundationSlotRefs/Spider's own
    * completedSlotRefs - Scorpion's own "foundation-equivalent" is just each tableau column. */
-  const tableauColumnRefs = useRef<(View | null)[]>(new Array(TABLEAU_COLUMNS).fill(null))
+  const tableauColumnRefs = useRef<(ViewInstance | null)[]>(new Array(TABLEAU_COLUMNS).fill(null))
   /** Flights awaiting their post-commit measurement + their own flyTo, queued by tap-to-move
    * (handleCardTap), a drag drop (the tableau onDrop below), and undo of an ordinary tableau move -
    * a real list now (not a single slot), since these can genuinely overlap once nothing serializes

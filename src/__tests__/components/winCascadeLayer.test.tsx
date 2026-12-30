@@ -96,7 +96,7 @@ async function tick(ms: number) {
   })
 }
 
-const wrapperStyle = (id: string): ViewStyle => StyleSheet.flatten(screen.getByTestId(`ghost-${id}`).parent!.props.style as ViewStyle)
+const wrapperStyle = (id: string): ViewStyle => StyleSheet.flatten(screen.getByTestId(`ghost-${id}`).parent!.props.style as ViewStyle)!
 /** Drawn on screen: neither the ghost's own wrapper nor anything above it (the whole cascade, before it shows) is at opacity 0. */
 const isDrawn = (id: string) => {
   for (let node = screen.getByTestId(`ghost-${id}`).parent; node; node = node.parent) if (StyleSheet.flatten(node.props.style as ViewStyle)?.opacity === 0) return false

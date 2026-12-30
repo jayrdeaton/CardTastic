@@ -1,3 +1,4 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { View } from 'react-native'
 
@@ -35,7 +36,7 @@ interface FoundationCellProps {
   /** Highlight this cell as the Hint feature's suggested source/destination - see PlayingCard's
    * own `hinted` prop. */
   highlighted?: boolean
-  slotRef?: (el: View | null) => void
+  slotRef?: (el: ViewInstance | null) => void
   /** What to show under the incoming ghost(s) while `isFlyingHere`: the top card that has already
    * LANDED (`null` = the empty slot). Omit it (every game but FreeCell's finish) to use the frozen
    * copy of whatever was on top before the flight began, which is right for one flight at a time
@@ -59,7 +60,7 @@ interface FoundationCellProps {
 
 export function FoundationCell({ card, isFlyingHere, suit, rank, highlighted, slotRef, settledCard, onDrop, under }: FoundationCellProps) {
   const ghost = useDragGhost()
-  const viewRef = useRef<View>(null)
+  const viewRef = useRef<ViewInstance>(null)
   const frozenCopy = useFrozenWhileHidden(card, isFlyingHere)
   const frozen = settledCard === undefined ? frozenCopy : settledCard
   const underlay = isFlyingHere ? frozen : card
@@ -76,7 +77,7 @@ export function FoundationCell({ card, isFlyingHere, suit, rank, highlighted, sl
   const stableSlotRef = useLatestCallback(slotRef)
   const emptyFallback = useMemo(() => <FoundationSlot suit={suit} rank={rank} />, [suit, rank])
   const setView = useCallback(
-    (el: View | null) => {
+    (el: ViewInstance | null) => {
       viewRef.current = el
       stableSlotRef?.(el)
     },

@@ -6,6 +6,7 @@
 // see this file's own comments for exactly where Canfield's rules force real deviations.
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -177,9 +178,9 @@ function CanfieldScreenInner() {
   const ghost = useDragGhost()
   const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controllerRef.current, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
   // The waste slot itself (StockWaste's wasteRef) - exactly card-sized, and where the top card sits.
-  const wasteViewRef = useRef<View>(null)
+  const wasteViewRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   const dealTokenRef = useRef(0)
   const scheduleDeal = useDeferredDeal(state, dealTokenRef, runDeal)
@@ -216,7 +217,7 @@ function CanfieldScreenInner() {
    * independently of CardRegistry so the win cascade can still find each pile's screen position
    * after its real top card has been hidden (won-gated, see the foundation row below), at which
    * point that card is no longer CardRegistry-registered at all. */
-  const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
+  const foundationSlotRefs = useRef<(ViewInstance | null)[]>(new Array(4).fill(null))
   /** Draw-3 stock draws awaiting their post-commit measurement + deal.start() - a list for the same
    * overlapping-actions reason as usePendingFlights' own queue. Analogous shape, for the multi-card
    * deal-style flight (see the [state]-effect below and handleDrawStock) - drawnCards is

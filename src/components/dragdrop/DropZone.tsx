@@ -1,3 +1,4 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import React, { useEffect, useRef } from 'react'
 import { StyleProp, View, ViewStyle } from 'react-native'
 
@@ -17,7 +18,7 @@ interface DropZoneProps {
 
 /** Wraps a pile container (tableau column, foundation slot, ...) and registers its live screen rect as a drop target. */
 export function DropZone({ registry, pileRef, style, enabled = true, children }: DropZoneProps) {
-  const viewRef = useRef<View>(null)
+  const viewRef = useRef<ViewInstance>(null)
 
   useEffect(() => {
     if (!enabled) return

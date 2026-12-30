@@ -1,5 +1,6 @@
 import { CardSizeProvider, faceUpFanOffset } from '@tastic/cards'
 import { runMove } from '@tastic/cardtastic-engine'
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -146,12 +147,12 @@ function KlondikeScreenInner() {
   const ghost = useDragGhost()
   const { activeHint, handleHint, hintsUsedRef, resetHints } = useHint({ state, controller: () => controllerRef.current, resolvePile, variant, recordHintUsed, ghost, dropZones, cardWidth })
   const deal = useDealAnimator()
-  const stockViewRef = useRef<View>(null)
+  const stockViewRef = useRef<ViewInstance>(null)
   /** Waste slot's own wrapping View, for measuring its screen position as a group-ghost flight's
    * shared origin/destination - a stock recycle moves the whole waste back to stock (or, on undo,
    * back the other way) as one clump, not per-card (see PATTERN_RECYCLE in this fix batch's
    * notes). */
-  const wasteViewRef = useRef<View>(null)
+  const wasteViewRef = useRef<ViewInstance>(null)
   const [dealHiddenIds, setDealHiddenIds] = useState<Set<string>>(new Set())
   // True while the stock slot's own real content is mid-recycle-flight elsewhere and should stay
   // frozen on its outgoing look rather than reveal the incoming one early - see StockWaste's own
@@ -209,7 +210,7 @@ function KlondikeScreenInner() {
    * independently of CardRegistry so the win cascade can find each pile's screen position whether
    * or not its real King is drawn (the container is card-sized and always mounted; the piles only
    * blank once the cascade has taken over, see cascadeHandoffFor in runWinCascade). */
-  const foundationSlotRefs = useRef<(View | null)[]>(new Array(4).fill(null))
+  const foundationSlotRefs = useRef<(ViewInstance | null)[]>(new Array(4).fill(null))
   /** Draw-3 stock draws awaiting their post-commit measurement + deal.start() - a list for the same
    * overlapping-actions reason as usePendingFlights' own queue. Analogous shape, for the multi-card
    * deal-style flight (see the [state]-effect below and handleDrawStock) - drawnCards is

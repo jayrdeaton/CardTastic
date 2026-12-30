@@ -1,3 +1,4 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject } from 'react'
 import { View } from 'react-native'
 
@@ -23,7 +24,7 @@ import { HIDDEN_CARD_STYLE } from './FoundationCell'
 interface DiscardCellProps {
   card: Card | undefined
   isFlyingHere: boolean
-  viewRef: RefObject<View | null>
+  viewRef: RefObject<ViewInstance | null>
   /** What to show under the incoming ghost(s) while `isFlyingHere`: the top card that has already
    * LANDED (`null` = the empty slot) - the same optional prop FoundationCell has, for the same
    * reason. Omit it (Aces Up, which only ever has one card in the air) to use the frozen copy of

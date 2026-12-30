@@ -1,5 +1,5 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject, useState } from 'react'
-import { View } from 'react-native'
 
 interface Rect {
   x: number
@@ -8,7 +8,7 @@ interface Rect {
   height: number
 }
 
-function measure(view: View): Promise<Rect | null> {
+function measure(view: ViewInstance): Promise<Rect | null> {
   return new Promise((resolve) => {
     view.measureInWindow((x, y, width, height) => {
       resolve(width === 0 && height === 0 ? null : { x, y, width, height })
@@ -25,13 +25,13 @@ function measure(view: View): Promise<Rect | null> {
  * immediately after a move has just committed.
  */
 export class CardRegistry {
-  private cards = new Map<string, RefObject<View | null>>()
+  private cards = new Map<string, RefObject<ViewInstance | null>>()
 
-  register(cardId: string, view: RefObject<View | null>) {
+  register(cardId: string, view: RefObject<ViewInstance | null>) {
     this.cards.set(cardId, view)
   }
 
-  unregister(cardId: string, view: RefObject<View | null>) {
+  unregister(cardId: string, view: RefObject<ViewInstance | null>) {
     // A move can mount the card's new instance before the old one's cleanup effect runs (React
     // batches this within the same commit), so only remove the entry if it's still pointing at
     // *this* instance - otherwise the fresh registration would get clobbered by the stale unmount.

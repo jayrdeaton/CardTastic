@@ -1,5 +1,5 @@
+import type { ViewInstance } from '@tastic/hud/chrome'
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react'
-import { View } from 'react-native'
 
 import { DealAnimator, DealCardSpec } from '@/components/dealing/DealLayer'
 import { dealStaggerMs } from '@/components/dealing/dealSpring'
@@ -84,7 +84,7 @@ const NO_CARDS: Card[] = []
  * nothing else is in the air (`othersSettled`: the winning card has landed), keyed to the won state's identity, so an undo or a
  * New Game simply leaves it behind - each also calls `cancel` to take its ghosts out of the air.
  */
-export function useWinStockSweep<S extends { stock: Card[]; waste: Card[] }>({ state, won, othersSettled, deal, cardWidth, stockViewRef, wasteViewRef }: { state: S | null; won: boolean; othersSettled: boolean; deal: DealAnimator; cardWidth: number; stockViewRef: RefObject<View | null>; wasteViewRef: RefObject<View | null> }): WinStockSweep {
+export function useWinStockSweep<S extends { stock: Card[]; waste: Card[] }>({ state, won, othersSettled, deal, cardWidth, stockViewRef, wasteViewRef }: { state: S | null; won: boolean; othersSettled: boolean; deal: DealAnimator; cardWidth: number; stockViewRef: RefObject<ViewInstance | null>; wasteViewRef: RefObject<ViewInstance | null> }): WinStockSweep {
   const [progress, setProgress] = useState<SweepProgress<S> | null>(null)
   const runRef = useRef<SweepRun<S> | null>(null)
   // Pending stock-blanking timers - cleared when a run ends early and on unmount.
