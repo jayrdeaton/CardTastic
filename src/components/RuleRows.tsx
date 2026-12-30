@@ -8,7 +8,7 @@
 // either: the sheet and the setup screen's cards scroll and fade at their edges, which would clip a menu hung off a row.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
-import { TouchableRipple } from '@rific/feedback-press'
+import { SettingsSection, TouchableRipple } from '@rific/feedback-press'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
@@ -17,7 +17,6 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { CARD_ROW_INSET, CARD_ROW_VERTICAL, InCardContext } from '@/components/cardRows'
 import { type GameRule, ruleChoiceLabel, RULES_APPLY_CAPTION } from '@/components/gameRule'
 import { isMotionReduced } from '@/components/reducedMotionFlag'
-import { SettingsSection } from '@/components/SettingsSection'
 
 /** A rule, plus how the row's badge looks while it's the only one: on (the theme's tertiary, every game rule) or off (Auto
  * Hint while off). */
@@ -163,13 +162,13 @@ function RuleChoices({ rule, named }: { rule: RuleRowSpec; named: boolean }) {
 /** A game's rules as a section of the Settings sheet: the game's name, "Applies to next game", then its row. */
 export function GameRulesSection({ title, rules }: { title: string; rules: GameRule[] }) {
   return (
-    <SettingsSection label={title.toUpperCase()} caption={RULES_APPLY_CAPTION}>
+    <SettingsSection label={title} caption={RULES_APPLY_CAPTION}>
       <RuleRows rules={rules} />
     </SettingsSection>
   )
 }
 
-// The row matches SettingsSections' own (and BaseSettingsDialog's): a 36 badge, 12 to the text, 10 above and below.
+// The row matches feedback-press's SettingsToggle (and BaseSettingsDialog's rows): a 36 badge, 12 to the text, 10 above and below.
 const BADGE = 36
 const BADGE_GAP = 12
 
@@ -225,9 +224,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: BADGE
   },
+  // Past the badge and the text on both sides, as feedback-press's SettingsToggle reaches
   row: {
     borderRadius: 12,
+    marginHorizontal: -12,
     overflow: 'hidden',
+    paddingHorizontal: 12,
     paddingVertical: 10
   },
   rowContent: {

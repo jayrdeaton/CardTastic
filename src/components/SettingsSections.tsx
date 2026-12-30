@@ -1,15 +1,14 @@
 import { useAutoPaperTheme } from '@rific/auto-paper'
-import { TouchableRipple } from '@rific/feedback-press'
+import { SettingsSection, SettingsToggle, TouchableRipple } from '@rific/feedback-press'
 import { CardFace } from '@tastic/cards'
 import { usePathname } from 'expo-router'
 import { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Icon, Text } from 'react-native-paper'
+import { Text } from 'react-native-paper'
 
 import { CardBackArt } from '@/components/CardBackArt'
 import { useSystemReduceMotion } from '@/components/reducedMotion'
 import { GameRulesSection, RuleRows } from '@/components/RuleRows'
-import { SettingsSection } from '@/components/SettingsSection'
 import { useTableColors } from '@/components/theme'
 import { variantInfo } from '@/engine/variants'
 import { hasWinnableDeals, nextDealVariant } from '@/engine/winnable'
@@ -118,61 +117,20 @@ export function SettingsSections() {
       {/* Two labeled sections, like hud's APPEARANCE above them (Jay, 2026-10-15: an unlabeled
       section left a bare 24pt gap after the Blur row). Toggle rows sit 4pt apart, hud's own
       toggle-group spacing. */}
-      <SettingsSection label='GAMEPLAY'>
+      <SettingsSection label='Gameplay'>
         <View style={styles.rows}>
           {/* Winnable Deals (Jay, 2026-11-21: on by default): every solitaire game's random deal is one that can be won
           (stores/winnableDeals.ts). First, since it decides the deal itself. Its caption says so where it doesn't apply. */}
-          {solitaireRows && (
-            <TouchableRipple onPress={() => setSettings({ winnableDeals: !settings.winnableDeals })} style={styles.toggleButton} accessibilityLabel={`Winnable deals ${settings.winnableDeals ? 'on' : 'off'}, ${winnableCaption(path, settings)}`}>
-              <View style={styles.toggleContent}>
-                <View style={[styles.iconBadge, { backgroundColor: settings.winnableDeals ? paperColors.tertiaryContainer : paperColors.surfaceVariant }]}>
-                  <Icon source={settings.winnableDeals ? 'check-decagram' : 'check-decagram-outline'} size={18} color={settings.winnableDeals ? paperColors.tertiary : paperColors.onSurfaceVariant} />
-                </View>
-                <View style={styles.flexShrink}>
-                  <Text variant='bodyLarge' style={{ color: paperColors.onSurface }}>
-                    Winnable Deals
-                  </Text>
-                  <Text variant='bodySmall' numberOfLines={1} style={{ color: paperColors.onSurfaceVariant }}>
-                    {winnableCaption(path, settings)}
-                  </Text>
-                </View>
-              </View>
-            </TouchableRipple>
-          )}
-          {/* Same bare-row shape as BaseSettingsDialog's own Sound/Haptics rows (an icon badge whose
-          color/glyph flips with state, plus a single-line label, no separate Switch) - that
-          component doesn't export its SettingIcon helper, so the small badge is replicated here
-          rather than imported. Global (not per-game), since it's one play-style preference that
-          applies identically to every foundation-building game rather than a rule variant any single
-          game owns - see types/index.ts's own doc comment on autoMoveToFoundation. */}
-          {solitaireRows && (
-            <TouchableRipple onPress={() => setSettings({ autoMoveToFoundation: !settings.autoMoveToFoundation })} style={styles.toggleButton} accessibilityLabel={`Auto-move to foundation ${settings.autoMoveToFoundation ? 'on' : 'off'}`}>
-              <View style={styles.toggleContent}>
-                <View style={[styles.iconBadge, { backgroundColor: settings.autoMoveToFoundation ? paperColors.tertiaryContainer : paperColors.surfaceVariant }]}>
-                  <Icon source={settings.autoMoveToFoundation ? 'arrow-up-bold-circle' : 'arrow-up-bold-circle-outline'} size={18} color={settings.autoMoveToFoundation ? paperColors.tertiary : paperColors.onSurfaceVariant} />
-                </View>
-                <Text variant='bodyLarge' style={{ color: paperColors.onSurface }}>
-                  Auto-Move to Foundation
-                </Text>
-              </View>
-            </TouchableRipple>
-          )}
-          {/* Same bare-row shape as the toggle above - a second gameplay-assist preference, not a
+          {solitaireRows && <SettingsToggle icon={['check-decagram', 'check-decagram-outline']} label='Winnable Deals' caption={winnableCaption(path, settings)} value={settings.winnableDeals} onValueChange={(winnableDeals) => setSettings({ winnableDeals })} />}
+          {/* Global (not per-game), since it's one play-style preference that applies identically to every
+          foundation-building game rather than a rule variant any single game owns - see types/index.ts's own doc comment on
+          autoMoveToFoundation. */}
+          {solitaireRows && <SettingsToggle icon={['arrow-up-bold-circle', 'arrow-up-bold-circle-outline']} label='Auto-Move to Foundation' value={settings.autoMoveToFoundation} onValueChange={(autoMoveToFoundation) => setSettings({ autoMoveToFoundation })} />}
+          {/* A second gameplay-assist preference, not a
           rule variant (see types/index.ts's own doc comment on dimUnplayable). Only
           FreeCell/Canfield/Golf/Spider ever have a face-up-but-unplayable card to dim in the first
           place; a no-op everywhere else. */}
-          {solitaireRows && (
-            <TouchableRipple onPress={() => setSettings({ dimUnplayable: !settings.dimUnplayable })} style={styles.toggleButton} accessibilityLabel={`Dim unplayable cards ${settings.dimUnplayable ? 'on' : 'off'}`}>
-              <View style={styles.toggleContent}>
-                <View style={[styles.iconBadge, { backgroundColor: settings.dimUnplayable ? paperColors.tertiaryContainer : paperColors.surfaceVariant }]}>
-                  <Icon source={settings.dimUnplayable ? 'card-off-outline' : 'card-outline'} size={18} color={settings.dimUnplayable ? paperColors.tertiary : paperColors.onSurfaceVariant} />
-                </View>
-                <Text variant='bodyLarge' style={{ color: paperColors.onSurface }}>
-                  Dim Unplayable Cards
-                </Text>
-              </View>
-            </TouchableRipple>
-          )}
+          {solitaireRows && <SettingsToggle icon={['card-off-outline', 'card-outline']} label='Dim Unplayable Cards' value={settings.dimUnplayable} onValueChange={(dimUnplayable) => setSettings({ dimUnplayable })} />}
           {/* A choice of three, so a rule row (components/RuleRows.tsx: its choices open in place under it), the shape every
           game's rules take too; its badge is off while Auto Hint is. See types/index.ts's own doc comment on
           autoHintSeconds. */}
@@ -191,43 +149,14 @@ export function SettingsSections() {
               ]}
             />
           )}
-          {/* Same bare-row shape as the toggles above (see components/reducedMotion.tsx for what it does). It shows Reduce Motion
+          {/* See components/reducedMotion.tsx for what it does. It shows Reduce Motion
           as the app applies it: on while the device's own setting is, with no tap (the device's setting wins) and a caption saying
           where it comes from. */}
-          <TouchableRipple onPress={() => !systemReduceMotion && setSettings({ reduceMotion: !settings.reduceMotion })} disabled={systemReduceMotion} style={styles.toggleButton} accessibilityLabel={`Reduce motion ${reduceMotionOn ? 'on' : 'off'}${systemReduceMotion ? ', on in device settings' : ''}`}>
-            <View style={styles.toggleContent}>
-              <View style={[styles.iconBadge, { backgroundColor: reduceMotionOn ? paperColors.tertiaryContainer : paperColors.surfaceVariant }]}>
-                <Icon source={reduceMotionOn ? 'motion-pause-outline' : 'motion-play-outline'} size={18} color={reduceMotionOn ? paperColors.tertiary : paperColors.onSurfaceVariant} />
-              </View>
-              <View style={styles.flexShrink}>
-                <Text variant='bodyLarge' style={{ color: paperColors.onSurface }}>
-                  Reduce Motion
-                </Text>
-                {systemReduceMotion && (
-                  <Text variant='bodySmall' numberOfLines={1} style={{ color: paperColors.onSurfaceVariant }}>
-                    On in device settings
-                  </Text>
-                )}
-              </View>
-            </View>
-          </TouchableRipple>
+          <SettingsToggle icon={['motion-pause-outline', 'motion-play-outline']} label='Reduce Motion' caption={systemReduceMotion ? 'On in device settings' : undefined} disabled={systemReduceMotion} value={reduceMotionOn} onValueChange={(reduceMotion) => setSettings({ reduceMotion })} />
         </View>
       </SettingsSection>
-      <SettingsSection label='CARDS'>
-        {/* Same bare-row shape as BaseSettingsDialog's own Sound/Haptics rows (an icon badge whose
-        color/glyph flips with state, plus a single-line label, no separate Switch) - that
-        component doesn't export its SettingIcon helper, so the small badge is replicated here
-        rather than imported. */}
-        <TouchableRipple onPress={() => setSettings({ invertDarkModeColors: !settings.invertDarkModeColors })} style={styles.toggleButton} accessibilityLabel={`Invert dark mode colors ${settings.invertDarkModeColors ? 'on' : 'off'}`}>
-          <View style={styles.toggleContent}>
-            <View style={[styles.iconBadge, { backgroundColor: settings.invertDarkModeColors ? paperColors.tertiaryContainer : paperColors.surfaceVariant }]}>
-              <Icon source={settings.invertDarkModeColors ? 'invert-colors' : 'invert-colors-off'} size={18} color={settings.invertDarkModeColors ? paperColors.tertiary : paperColors.onSurfaceVariant} />
-            </View>
-            <Text variant='bodyLarge' style={{ color: paperColors.onSurface }}>
-              Invert Dark Mode Colors
-            </Text>
-          </View>
-        </TouchableRipple>
+      <SettingsSection label='Cards'>
+        <SettingsToggle icon={['invert-colors', 'invert-colors-off']} label='Invert Dark Mode Colors' value={settings.invertDarkModeColors} onValueChange={(invertDarkModeColors) => setSettings({ invertDarkModeColors })} />
         <View style={styles.row}>
           {FACE_STYLE_OPTIONS.map(({ value, label }) => (
             <PreviewOption key={value} active={settings.cardStyle === value} onPress={() => setSettings({ cardStyle: value })} accessibilityLabel={label}>
@@ -252,19 +181,6 @@ export function SettingsSections() {
 }
 
 const styles = StyleSheet.create({
-  // A row's label and caption, as in BaseSettingsDialog's captioned rows.
-  flexShrink: {
-    flexShrink: 1
-  },
-  // Matches BaseSettingsDialog's own iconBadge/toggleButton/toggleContent values exactly, so this
-  // row reads as one of that same family rather than a visually distinct one-off.
-  iconBadge: {
-    alignItems: 'center',
-    borderRadius: 10,
-    height: 36,
-    justifyContent: 'center',
-    width: 36
-  },
   previewClip: {
     borderRadius: 3,
     height: PREVIEW_HEIGHT,
@@ -287,15 +203,5 @@ const styles = StyleSheet.create({
   // BaseSettingsDialog's toggleGroup spacing between bare toggle rows.
   rows: {
     gap: 4
-  },
-  toggleButton: {
-    borderRadius: 12,
-    overflow: 'hidden',
-    paddingVertical: 10
-  },
-  toggleContent: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12
   }
 })

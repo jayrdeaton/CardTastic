@@ -1,6 +1,7 @@
+import { Pressable } from '@rific/feedback-press'
 import { CARD_ASPECT, CardSizeProvider } from '@tastic/cards'
 import { createContext, memo, ReactNode, Ref, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withSpring, WithSpringConfig, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -985,15 +986,14 @@ export function DealProvider({ children }: { children: ReactNode }) {
         )}
       </View>
       {dealing && (
-        // A plain react-native Pressable, not @rific/feedback-press's - a screen-wide "get me
-        // there faster" tap during a deal isn't a button and shouldn't trigger haptic/sound
-        // feedback. Covers the board and the footer buttons underneath, which also happens to be
-        // exactly what prevents a second deal from starting mid-flight. It deliberately stops short of
-        // the top chrome band (Home, Settings, the title): a deal runs 0.4-2.1s, and when that band was
-        // covered too, the first tap on Home during it only skipped the deal - reading as "Home is
-        // slow to respond" - instead of leaving. Leaving is safe mid-deal (each slot clears its own
-        // timers on unmount).
-        <Pressable testID='deal-skip-layer' style={[StyleSheet.absoluteFill, { top: topChromeBand }]} onPress={handleSkipTap} />
+        // Silent (hapticDisabled, soundDisabled): a screen-wide "get me there faster" tap during a deal
+        // isn't a button and shouldn't trigger haptic/sound feedback. Covers the board and the footer
+        // buttons underneath, which also happens to be exactly what prevents a second deal from starting
+        // mid-flight. It deliberately stops short of the top chrome band (Home, Settings, the title): a
+        // deal runs 0.4-2.1s, and when that band was covered too, the first tap on Home during it only
+        // skipped the deal - reading as "Home is slow to respond" - instead of leaving. Leaving is safe
+        // mid-deal (each slot clears its own timers on unmount).
+        <Pressable testID='deal-skip-layer' hapticDisabled soundDisabled style={[StyleSheet.absoluteFill, { top: topChromeBand }]} onPress={handleSkipTap} />
       )}
     </DealContext.Provider>
   )

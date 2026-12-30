@@ -1,8 +1,9 @@
+import { FeedbackPressProvider } from '@rific/feedback-press'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 import { useState } from 'react'
 import { BackHandler, Pressable, Text, View } from 'react-native'
-import { Provider as PaperProvider } from 'react-native-paper'
+import * as RNPaper from 'react-native-paper'
 
 import { QuitMatchDialog, useQuitMatch } from '@/games/table/QuitMatch'
 import { TableSideButtons } from '@/games/table/TableChrome'
@@ -32,22 +33,24 @@ function Table() {
   const [over, setOver] = useState(false)
   const quit = useQuitMatch()
   return (
-    <PaperProvider>
-      <View>
-        <Text>{quit.asking ? 'Held' : 'Playing'}</Text>
-        <Pressable accessibilityLabel='Play' onPress={() => setState((current) => ({ plays: current.plays + 1 }))} />
-        <Pressable accessibilityLabel='Win' onPress={() => setOver(true)} />
-        <Pressable
-          accessibilityLabel='Rematch'
-          onPress={() => {
-            setState({ plays: 0 })
-            setOver(false)
-          }}
-        />
-        <TableSideButtons y={200} onSettings={() => {}} />
-        <QuitMatchDialog quit={quit} state={state} over={over} />
-      </View>
-    </PaperProvider>
+    <RNPaper.PaperProvider>
+      <FeedbackPressProvider paper={RNPaper}>
+        <View>
+          <Text>{quit.asking ? 'Held' : 'Playing'}</Text>
+          <Pressable accessibilityLabel='Play' onPress={() => setState((current) => ({ plays: current.plays + 1 }))} />
+          <Pressable accessibilityLabel='Win' onPress={() => setOver(true)} />
+          <Pressable
+            accessibilityLabel='Rematch'
+            onPress={() => {
+              setState({ plays: 0 })
+              setOver(false)
+            }}
+          />
+          <TableSideButtons y={200} onSettings={() => {}} />
+          <QuitMatchDialog quit={quit} state={state} over={over} />
+        </View>
+      </FeedbackPressProvider>
+    </RNPaper.PaperProvider>
   )
 }
 

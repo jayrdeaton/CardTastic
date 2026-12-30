@@ -3,12 +3,12 @@
 // them), and whether the app is in the foreground.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
-import { Button } from '@rific/feedback-press'
+import { Button, IconButton } from '@rific/feedback-press'
 import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { useAtComputer, useProfiles, useSeatColors } from '@tastic/shell'
 import { type ReactNode, useEffect, useState } from 'react'
 import { AppState, StyleSheet, View } from 'react-native'
-import { Icon, IconButton, Text } from 'react-native-paper'
+import { Icon, Text } from 'react-native-paper'
 
 import { GAME_DIALOG_Z_INDEX } from '@/components/GameChrome'
 import { CHROME_FG, previewCardBack } from '@/components/theme'

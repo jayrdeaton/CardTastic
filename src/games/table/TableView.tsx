@@ -4,8 +4,9 @@
 // the notes beside the middle row, and the Back and Settings buttons. What the cards are, which can be tapped and what
 // the lines say is each game's own (its screen); this only draws them.
 
+import { Pressable } from '@rific/feedback-press'
 import { type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
 import { EmptySlot } from '@/components/PlayingCard'
@@ -139,7 +140,8 @@ export function TableView({
       })}
       {targets.map((target) => {
         const rect = cardRect(target.at, cardWidth, cardHeight, 4)
-        return <Pressable key={target.key} accessibilityRole='button' accessibilityLabel={target.label} onPress={target.onPress} style={[styles.target, { height: rect.height, left: rect.x, top: rect.y, width: rect.width }]} testID={`${game}-${target.key}`} />
+        // Silent here: each game plays its own click and buzz for what the tap did (useCardSoundEffects).
+        return <Pressable key={target.key} hapticDisabled soundDisabled accessibilityRole='button' accessibilityLabel={target.label} onPress={target.onPress} style={[styles.target, { height: rect.height, left: rect.x, top: rect.y, width: rect.width }]} testID={`${game}-${target.key}`} />
       })}
       {touch}
       <TableSideButtons y={layout.center.y} onSettings={onSettings} />

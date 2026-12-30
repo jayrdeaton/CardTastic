@@ -1,8 +1,8 @@
 import { FadingScrollView, useAutoPaperTheme } from '@rific/auto-paper'
-import { Button } from '@rific/feedback-press'
+import { Button, Pressable } from '@rific/feedback-press'
 import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard } from '@tastic/hud/chrome'
 import { useEffect } from 'react'
-import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Portal, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -52,7 +52,7 @@ export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = t
   return (
     <Portal>
       <OverlayBackdrop style={styles.overlay}>
-        <Pressable accessibilityLabel='Close rules' accessibilityRole='button' onPress={onDismiss} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityLabel='Close rules' accessibilityRole='button' hapticDisabled soundDisabled onPress={onDismiss} style={StyleSheet.absoluteFill} />
         <OverlayCard accessibilityViewIsModal style={[styles.card, { maxHeight }]}>
           {/* The header scrolls away with the rules, as on the Settings sheet, so a long list gets the
             whole card once scrolled; Done stays pinned below, and the rules fade out above it while

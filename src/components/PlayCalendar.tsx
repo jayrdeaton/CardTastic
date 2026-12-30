@@ -1,9 +1,9 @@
 import { getBlendedColor, useAutoPaperTheme } from '@rific/auto-paper'
-import { Pressable as FeedbackPressable } from '@rific/feedback-press'
+import { Pressable } from '@rific/feedback-press'
 import Heatmap, { type ColorScale, type DataPoint, type TimelineDataPoint } from '@rific/heatmap'
 import { localDateString } from '@tastic/achievements'
 import { useMemo, useState } from 'react'
-import { type LayoutChangeEvent, Pressable, StyleSheet, Text as NativeText, View } from 'react-native'
+import { type LayoutChangeEvent, StyleSheet, Text as NativeText, View } from 'react-native'
 import { Text, useTheme } from 'react-native-paper'
 
 import type { DayRecord } from '@/stores/statsTypes'
@@ -258,11 +258,11 @@ export function PlayCalendar({ days }: { days: Record<string, DayRecord> }) {
       rarely switched; it was a segmented switch) */}
       <View style={styles.units}>
         {UNITS.map(({ value, label, hint }) => (
-          <FeedbackPressable key={value} onPress={() => switchUnit(value)} hitSlop={UNIT_HIT_SLOP} accessibilityRole='button' accessibilityState={{ selected: unit === value }} accessibilityLabel={label} accessibilityHint={hint}>
+          <Pressable key={value} onPress={() => switchUnit(value)} hitSlop={UNIT_HIT_SLOP} accessibilityRole='button' accessibilityState={{ selected: unit === value }} accessibilityLabel={label} accessibilityHint={hint}>
             <Text variant='labelSmall' style={[styles.unit, { color: unit === value ? colors.primary : colors.onSurfaceVariant }]}>
               {label}
             </Text>
-          </FeedbackPressable>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -305,7 +305,7 @@ function HourCalendar({ days, width, colorScale, dark, selectedDay, selectedHour
   const anySelected = selectedDay !== null || selectedHour !== null
 
   return (
-    <Pressable onPress={anySelected ? () => onSelectDay(null) : undefined} accessible={false} style={styles.hours}>
+    <Pressable onPress={anySelected ? () => onSelectDay(null) : undefined} accessible={false} hapticDisabled soundDisabled style={styles.hours}>
       <View style={styles.dayNames}>
         {dayRuns.map(({ day, start, left, width: dayWidth, named }) => {
           if (!named) return null

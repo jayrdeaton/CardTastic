@@ -275,8 +275,6 @@ From the 2026-12-24 review of all eleven released apps. Everything here was foun
 - **`commaString`.** `src/utils/commaString.ts` is identical to AlphaTastic's and HexFleet's, and wrong for decimals (`1234.5678` gives `1,234.5,678`). One fixed copy belongs in `@rific/core`.
 - **Jest mocks.** The reanimated, gesture-handler, expo-router and worklets mocks are written per app (seven to nine variants of each across the fleet). They belong in `@infinitetoken/jest-config`.
 - **`PassCover`.** `src/games/table/PassCover.tsx` here and `src/shared/turns/PassCover.tsx` in AtlasTastic share most of their lines. It belongs in a `@tastic` package.
-- **Settings rows.** Hand-copied at `src/components/SettingsSections.tsx:144,219`, and the `toggleButton` style at `:291-295` lacks the press reach the other apps' rows have (`marginHorizontal: -12`, `paddingHorizontal: 12`).
-- **`SettingsSection`.** Duplicated with AlphaTastic and Crumby (reported).
 - **`toastStackFrame`.** `src/components/ThemedToaster.tsx:8-37` has its own, with the older placement inside the title band. The shell's puts toasts below the header (Jay, 2026-12-17). See the decision below.
 - **`useFrozenWhileHidden`.** The copy here is the shell's. The shell doesn't export it yet, so the export comes first.
 
@@ -287,11 +285,11 @@ Not a copy: `src/engine/*.ts` are thin re-exports of `@tastic/cardtastic-engine`
 - **Deploy workflow.** `deploy.yml` comes in two variants across the seven apps that have one, runs the tests twice per deploy, and runs on Node 22 while Vercel builds on a newer Node (there is no `engines` field or `.nvmrc`). One reusable workflow would cover all seven.
 - **`EXPO_PUBLIC_ENABLE_DEV_TOOLS`.** Set in `eas.json` and read nowhere.
 - **`.gitignore`.** Lacks `*.ipa`, `*.apk`, `*.aab`, `coverage` and `.env`, and is one of eleven variants across the fleet. It is a fingerprint input, so change it only alongside a native build.
-- **Lint rules.** The feedback-press rule is off here. See the decision below. (The ban on hud's main entry, here and in AlphaTastic, is deliberate and not drift: these two apps don't install what that entry pulls in.)
+- **Lint rules.** The feedback-press rule is on here since 2026-12-30, from `@infinitetoken/eslint-config` 0.3.0's `/expo` preset. (The ban on hud's main entry, here and in AlphaTastic, is deliberate and not drift: these two apps don't install what that entry pulls in.)
 - **Packages behind.** Done 2026-12-27, with @tastic/shell 0.45.1 (`.claude/CLAUDE.md`, "Shell 0.45.1"). Both fingerprints moved, so phones need a new build.
 
 ### Decided by Jay (2026-12-27)
 
 - **A pre-1.4.0 save with no `run` keeps counting as the Daily's.** `isDailySave` (`src/stores/gameInProgress.ts:58-63`) stays as it is.
-- **Feedback-press lint rule: on for every app, through `@infinitetoken/eslint-config`.** It is on in AtlasTastic and Lumber only today.
+- **Feedback-press lint rule: on for every app, through `@infinitetoken/eslint-config`.** Done here 2026-12-30, not released: its 5 raw pressables are feedback-press's.
 - ✅ **Toasts move below the header, like the other packs.** Done 2026-12-27: `ThemedToaster` uses the shell's `toastStackFrame`.
