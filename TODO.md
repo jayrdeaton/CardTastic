@@ -2,7 +2,7 @@
 
 Deferred on 2026-10-16 to ship the first Expo SDK 58 build the same day.
 
-1. **React Native 0.88 strict types.** This app's own code passes them since 2026-12-29 (check by type-checking with `customConditions: ["react-native"]` only). The errors still showing are in package source, fixed the same day and waiting on those packages' releases. What's left for the fleet is in TSConfig's TODO.md.
+1. **React Native 0.88 strict types.** This app's own code passes them since 2026-12-29 (check by type-checking with `customConditions: ["react-native"]` only). So does every package it uses, since the 2026-12-30 releases. What's left for the fleet is in TSConfig's TODO.md.
 2. ✅ **Web tab title in the static HTML.** Done 2026-11-11 (CLAUDE.md, "Search and link previews"): every route exports `generateMetadata()`, so each exported page has its title, description, canonical link and link preview, and draws its own title for after hydration. Left: `@tastic/shell`'s `Fonts.tsx` still renders `<Head>` with the app's name, which each page's own title overrides; drop it in the shell once every pack draws its own.
 3. **Gestures on a device under gesture-handler 3.** `@rific/toaster` 0.8.1 only had its peer range raised for gesture-handler 3.3, and its tests mock gesture-handler, so try swiping a toast away (and tapping one) in an SDK 58 dev build.
 
