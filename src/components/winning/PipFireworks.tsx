@@ -7,6 +7,7 @@ import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, w
 import { useMotionReduced } from '@/components/reducedMotion'
 import { useTableColors } from '@/components/theme'
 import { useSettings } from '@/hooks/useSettings'
+import { useGoodMoment } from '@/utils/reviewPrompt'
 
 /** Which pips a show throws: the standard four suits, or the tarot deck's cups, coins, wands and swords (the same art the cards use). */
 export type PipDeck = 'standard' | 'tarot'
@@ -164,6 +165,9 @@ export function PipBursts({ look, onBurst }: { look: PipLook; onBurst?: () => vo
  * and with Invert Dark Mode Colors on in dark mode they turn light with a dark ring, as the cards do. */
 export function PipFireworks() {
   const { settings } = useSettings()
+  // Every game mounts this once a person's win has settled, and only then, so it's the one place that reports the win
+  // toward asking for a rating. Above the Reduce Motion return, so a win with no fireworks counts too.
+  useGoodMoment(true)
   // Under Reduce Motion (see reducedMotion.tsx) the win has no fireworks: the win dialog says it.
   const reduced = useMotionReduced()
   const { dark } = useTheme()

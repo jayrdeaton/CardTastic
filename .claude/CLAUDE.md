@@ -237,6 +237,16 @@ Rules that cross all of it (`notes/project-structure.md`):
 - `android.backgroundColor` and the reload splash (`setReloadSplash` in `_layout.tsx`) keep a white window from flashing.
 - What each package update brought, and which moved the fingerprints, is in the notes by date.
 
+## Asking for a rating
+
+`@rific/review-prompt` asks for a store rating after three good moments, three days after the first launch, once a version and 120 days apart. Not released yet, and not seen in a build of this app.
+
+- **What counts here:** a win, a solitaire deal or a match a person won. `PipFireworks` reports it, since every game mounts it once a person's win has settled and only then. A new game that shows it is counted with nothing more to do.
+- **`useGoodMoment` (`src/utils/reviewPrompt.ts`) waits a beat first,** and leaving or playing again before then drops it, so the prompt can't come up over the next game.
+- **Never from a button, and never a question first** ("Do you like this game?"): Google Play doesn't allow the question, and the system may show nothing.
+- **The root layout imports `src/utils/reviewPrompt.ts`,** since creating the prompt is what notes the day the app was first opened. On the web it does nothing.
+- **`expo-store-review` is native,** so this needs a new build: an over-the-air update made after it doesn't reach the builds before it.
+
 ## Index of the notes
 
 Every section title this file had before 2026-12-29, by the file in `.claude/notes/` that has it now.
