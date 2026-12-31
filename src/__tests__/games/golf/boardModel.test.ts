@@ -72,8 +72,8 @@ describe('Golf board model', () => {
   })
 
   it('is a no-op whenever height is not the binding limit', () => {
-    // A roomy wide window (a landscape iPad / desktop): plenty of height for full-size cards.
-    const { layout, widthCardWidth } = widthCardWidthFor(1280, 1200)
+    // The tallest window that still takes the side layout: plenty of height for full-size cards.
+    const { layout, widthCardWidth } = widthCardWidthFor(1280, 750)
     expect(layout.isWide).toBe(true)
     expect(fitCardWidthToHeight(widthCardWidth, layout.availableHeight, BOARD_MODEL)).toBe(widthCardWidth)
   })

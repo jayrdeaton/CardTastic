@@ -27,6 +27,7 @@ import { GameContentGutter } from './GameContentGutter'
 import { GAME_CONTENT_BOTTOM_PADDING, GAME_CONTENT_MAX_WIDTH, GAME_CONTENT_PADDING, GAME_CONTENT_TOP_PADDING, useGameLayout } from './gameLayout'
 import { useHintHold } from './hintHold'
 import { HINT_GLIDE_LANDED_MS } from './hinting/HintGlideLayer'
+import { PlainScrollEdges } from './PlainScrollEdges'
 import { RulesDialog } from './RulesDialog'
 import { SettingsDialog } from './SettingsDialog'
 import { CHROME_FG } from './theme'
@@ -462,14 +463,16 @@ export function GameChrome({ title, subtitle, onNewGame, onUndo: undoMove, onUnd
         sat mid-window, left of the column and the Settings button, and a classic one also took ~15pt the board was
         sized for, cutting off the last column. The wheel and trackpad still scroll it, and Achievements/Profiles
         hide theirs too. Native keeps its scroll indicator. */}
-        <ScrollView key={boardKey} {...scrollProps} testID='game-board-scroll' showsVerticalScrollIndicator={Platform.OS !== 'web'} style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: (isWide ? topPadding : GAME_CONTENT_TOP_PADDING) + insets.top }, holdHeight > 0 && { minHeight: holdHeight }]}>
-          {/* The bottom reserve (GAME_CONTENT_BOTTOM_PADDING, where the moves/timer row and footer float)
-          is this wrapper's own paddingBottom. alignItems: 'center' lays out a board narrower than the
-          available width the same way `content` does (Spider's board is several top-level siblings). The
-          felt itself does nothing on a tap: it used to toggle the footer, and a tap that just missed a card
-          hid it without the player noticing - the readout is the toggle now. */}
-          <View style={[styles.boardWrap, { paddingBottom: (isWide ? bottomPadding : GAME_CONTENT_BOTTOM_PADDING) + insets.bottom }]}>{children}</View>
-        </ScrollView>
+        <PlainScrollEdges key={boardKey}>
+          <ScrollView {...scrollProps} testID='game-board-scroll' showsVerticalScrollIndicator={Platform.OS !== 'web'} style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: (isWide ? topPadding : GAME_CONTENT_TOP_PADDING) + insets.top }, holdHeight > 0 && { minHeight: holdHeight }]}>
+            {/* The bottom reserve (GAME_CONTENT_BOTTOM_PADDING, where the moves/timer row and footer float)
+            is this wrapper's own paddingBottom. alignItems: 'center' lays out a board narrower than the
+            available width the same way `content` does (Spider's board is several top-level siblings). The
+            felt itself does nothing on a tap: it used to toggle the footer, and a tap that just missed a card
+            hid it without the player noticing - the readout is the toggle now. */}
+            <View style={[styles.boardWrap, { paddingBottom: (isWide ? bottomPadding : GAME_CONTENT_BOTTOM_PADDING) + insets.bottom }]}>{children}</View>
+          </ScrollView>
+        </PlainScrollEdges>
       </GameContentGutter>
 
       {/* Paired with the reserved Back button on the left, like a standard nav-bar title - still

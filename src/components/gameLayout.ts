@@ -2,7 +2,7 @@ import { CARD_ASPECT, faceUpFanOffset } from '@tastic/cards'
 import { useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { CARD_GAP_MAX, CARD_GAP_MIN } from './cardLayout'
+import { CARD_GAP_MAX, CARD_GAP_MIN, CARD_WIDTH_MAX } from './cardLayout'
 import { MIN_FACE_DOWN_FAN_SCALE, MIN_FACE_UP_FAN_SCALE } from './columnTops'
 
 /* ---------------------------------------------------------------------------------------------
@@ -13,11 +13,13 @@ import { MIN_FACE_DOWN_FAN_SCALE, MIN_FACE_UP_FAN_SCALE } from './columnTops'
  * tall, which is fine. Turned to landscape the same screen is only ~402pt tall, and 154pt of that
  * gone to chrome (plus a card row sized from the much WIDER width) left no room for a
  * board at all - the tableau scrolled off the short axis with its playable bottom cards out of view.
- * So a "wide" layout (any window wider than tall - a phone held sideways, an iPad in landscape, a
- * desktop browser) drops the vertical chrome bands instead: the corner buttons stay put,
- * the footer and the moves/timer readout move into narrow side gutters, and the cards are then
+ * So a "wide" layout (a window wider than tall AND short on height - a phone held sideways, an iPad mini
+ * in landscape, a short browser window) drops the vertical chrome bands instead: the corner buttons stay
+ * put, the footer and the moves/timer readout move into narrow side gutters, and the cards are then
  * sized to whichever of width or HEIGHT runs out first (fitCardWidthToHeight) instead of width alone.
- * Portrait (any window taller than wide) is byte-for-byte what it always was.
+ * Every other window gets the portrait layout, a big one that is wider than tall included (Jay, 2026-12-30:
+ * on a Mac the side columns sat at the window's far edges, with empty felt under the cards). "Portrait" here
+ * and in the screens means that layout, not the window's shape: see UPRIGHT_MIN_HEIGHT.
  * ------------------------------------------------------------------------------------------- */
 
 /** The horizontal padding GameChrome's own scroll content renders with. Deliberately equal to
@@ -53,7 +55,8 @@ export interface LayoutInsets {
 }
 
 export interface GameLayout {
-  /** The window is wider than tall - the side-chrome layout is in effect. */
+  /** The side-chrome layout is in effect: the window is wider than tall, and too short for the portrait
+   * layout to show every deal in full (UPRIGHT_MIN_HEIGHT). */
   isWide: boolean
   /** The window's size. */
   windowWidth: number
@@ -79,7 +82,7 @@ export interface GameLayout {
 
 /** Pure form of useGameLayout, for tests and non-React callers. */
 export function computeGameLayout(windowWidth: number, windowHeight: number, insets: LayoutInsets): GameLayout {
-  const isWide = windowWidth > windowHeight
+  const isWide = windowWidth > windowHeight && windowHeight - insets.top - insets.bottom < UPRIGHT_MIN_HEIGHT
   const leftGutter = isWide ? WIDE_STATS_SIDE_WIDTH + insets.left : 0
   const rightGutter = isWide ? WIDE_FOOTER_SIDE_WIDTH + insets.right : 0
   const contentWidth = Math.min(Math.max(0, windowWidth - leftGutter - rightGutter), GAME_CONTENT_MAX_WIDTH)
@@ -168,6 +171,14 @@ export function columnBoardModel(opts: ColumnBoardOptions): BoardHeightModel {
     ...(longPerWidth > perWidth ? { long: { perWidth: longPerWidth, minCardWidth: LONG_COLUMN_MIN_CARD_WIDTH } } : {})
   }
 }
+
+/** The least height, inside the safe area, at which a window wider than tall takes the portrait layout: that layout's two
+ * chrome bands plus the tallest deal of any game at full-size cards (Yukon's last column, 6 face-down and 5 face-up under
+ * its foundations), about 751pt. So moving the chrome above and below the board never costs a dealt board its card size
+ * or its fan. An 11 or 13 inch iPad on its side and a big desktop window have it; a phone or an iPad mini on its side
+ * doesn't. */
+const TALLEST_DEAL = columnBoardModel({ faceDown: 6, faceUp: 5, headroomFaceUp: 0 })
+export const UPRIGHT_MIN_HEIGHT = GAME_CONTENT_TOP_PADDING + GAME_CONTENT_BOTTOM_PADDING + TALLEST_DEAL.perWidth * CARD_WIDTH_MAX + TALLEST_DEAL.fixed
 
 /** Never shrink a card below this (mirrors @tastic/cards' own cardWidthForRow default minimum), so a
  * window with almost no height still renders tappable cards rather than shrinking toward zero. */

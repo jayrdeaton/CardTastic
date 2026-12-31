@@ -121,7 +121,8 @@ Rules that cross all of it (`notes/project-structure.md`):
 
 - **The OS turns the screen.** There is no drawn rotation, no Lock Orientation and no `requireFullScreen`. Layouts read the real window (`useWindowDimensions`). Older notes about rotated frames are history.
 - **Two-player games hold a phone upright** (`usePortraitOnPhones`, on the setup and play routes).
-- A window wider than tall (`isWide`, `gameLayout.ts`) moves the controls into side gutters: buttons on the right, the readout on the left. Column games size cards by the WIDTH in both layouts.
+- **A window wider than tall AND short on height (`isWide`, `gameLayout.ts`) moves the controls into side gutters:** buttons on the right, the readout on the left. From `UPRIGHT_MIN_HEIGHT` (about 751pt inside the safe area, where the tallest deal fits) every window takes the portrait layout, however wide. Column games size cards by the WIDTH in both layouts.
+- **The board's `ScrollView` stays inside `PlainScrollEdges`,** which turns off the effect iOS draws over a scroll view's edges: it showed as a strip on the felt on a Mac. Any other see-through scroll view that reaches the top of the window needs the same.
 - **Every board fits the screen.** It scrolls only when a column too long to squeeze any further runs past the bottom (`columnTops.ts`). A column that squeezes or spreads glides.
 - The board's column is `GameContentGutter`. hud's `ContentGutter` is not a replacement: it can't reserve a different width per side.
 - The portrait footer is New Game, Undo, Hint, each captioned. Tapping the moves, score and time readout shows or hides it.
@@ -259,7 +260,7 @@ Every section title this file had before 2026-12-29, by the file in `.claude/not
 - **`haptics-and-keep-awake.md`:** Haptics; Keep Awake
 - **`hints.md`:** Hints; Look-ahead hints, a loss dialog everywhere, stats, touch and crowding; The hint glow
 - **`home-and-navigation.md`:** Home; Home chrome and popovers; Navigation speed; Screen transitions
-- **`layout-and-rotation.md`:** Layout; Rotated frame; Testing rotation; Foundation order; Top rows; OS portrait lock; The OS turns; iPad: every orientation, and room for the window controls
+- **`layout-and-rotation.md`:** Layout; Rotated frame; Testing rotation; Foundation order; Top rows; OS portrait lock; The OS turns; iPad: every orientation, and room for the window controls; Big windows take the portrait layout, and the strip on a Mac
 - **`look-and-theme.md`:** Status bar, felt and loading; Card back tag: the Monogram back; Icons and splash; Safari shadow lines; Segmented switches on iOS
 - **`native-and-releases.md`:** The rename finished; The first Android build; The Android window and the update cover; The 2026-11-17 @tastic releases; Shell 0.26 and the rest; Shell 0.29 and hud 0.44; Shell 0.30 and the rest; Shell 0.31; Release review since 1.4.0; Shell 0.45.1; Shell 0.46.0
 - **`players-and-profiles.md`:** @tastic/profile 0.12 and the font-load fix; The player button; Favorite profiles, and Profiles sideways

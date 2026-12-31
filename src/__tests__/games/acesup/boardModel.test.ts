@@ -69,9 +69,9 @@ describe('acesup card size in the wide layout', () => {
   })
 
   it('is a no-op when height is not the limit', () => {
-    // A tall wide window (an iPad-sized landscape footprint) has height to spare for 96pt cards.
+    // A big window (an iPad-sized landscape footprint, which takes the portrait layout) has height to spare for 96pt cards.
     const tall = computeGameLayout(1366, 1024, { top: 0, right: 0, bottom: 20, left: 0 })
-    expect(tall.isWide).toBe(true)
+    expect(tall.isWide).toBe(false)
     const widthCardWidth = widthDerivedCardWidth(tall.contentWidth)
     expect(fitCardWidthToHeight(widthCardWidth, tall.availableHeight, BOARD_MODEL)).toBe(widthCardWidth)
   })

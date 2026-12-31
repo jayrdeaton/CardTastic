@@ -2,7 +2,7 @@ import { CARD_ASPECT } from '@tastic/cards'
 
 import { CARD_GAP_MIN, SPLIT_TOP_ROW_MIN_GAP } from '@/components/cardLayout'
 import { MIN_FACE_UP_FAN_SCALE } from '@/components/columnTops'
-import { columnBoardModel, columnFan, computeGameLayout, FACE_DOWN_FAN_RATIO, FACE_UP_FAN_RATIO, fitCardWidthToHeight, fittedGap, GAME_CONTENT_BOTTOM_PADDING, GAME_CONTENT_MAX_WIDTH, GAME_CONTENT_TOP_PADDING, LONG_COLUMN_MIN_CARD_WIDTH, MIN_CARD_WIDTH } from '@/components/gameLayout'
+import { columnBoardModel, columnFan, computeGameLayout, FACE_DOWN_FAN_RATIO, FACE_UP_FAN_RATIO, fitCardWidthToHeight, fittedGap, GAME_CONTENT_BOTTOM_PADDING, GAME_CONTENT_MAX_WIDTH, GAME_CONTENT_TOP_PADDING, LONG_COLUMN_MIN_CARD_WIDTH, MIN_CARD_WIDTH, UPRIGHT_MIN_HEIGHT } from '@/components/gameLayout'
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 }
 
@@ -46,6 +46,37 @@ describe('computeGameLayout', () => {
     expect(minus90.leftGutter).toBe(64 + 34)
     expect(minus90.rightGutter).toBe(56 + 62)
     expect(minus90.contentWidth).toBe(874 - (64 + 34) - (56 + 62))
+  })
+
+  // Jay, 2026-12-30: in a big window the side columns sat at its far edges, with empty felt under the cards.
+  it.each([
+    ['the Mac window it was reported in', 1327, 998, { top: 21, right: 0, bottom: 0, left: 0 }],
+    ['a 13 inch iPad on its side', 1376, 1032, { top: 32, right: 0, bottom: 20, left: 0 }],
+    ['an 11 inch iPad on its side', 1180, 820, { top: 32, right: 0, bottom: 20, left: 0 }],
+    ['a big desktop browser', 1920, 1080, NO_INSETS]
+  ])('gives %s the portrait layout: wider than tall, but tall enough for it', (_name, width, height, insets) => {
+    const layout = computeGameLayout(width, height, insets)
+    expect(layout.isWide).toBe(false)
+    expect(layout.leftGutter).toBe(0)
+    expect(layout.rightGutter).toBe(0)
+    expect(layout.contentWidth).toBe(GAME_CONTENT_MAX_WIDTH)
+    expect(layout.bottomPadding).toBe(GAME_CONTENT_BOTTOM_PADDING)
+  })
+
+  it.each([
+    ['the biggest phone on its side', 956, 440, { top: 0, right: 62, bottom: 20, left: 62 }],
+    ['an iPad mini on its side', 1133, 744, { top: 32, right: 0, bottom: 20, left: 0 }],
+    ['a laptop browser', 1440, 700, NO_INSETS]
+  ])('keeps the side layout on %s', (_name, width, height, insets) => {
+    expect(computeGameLayout(width, height, insets).isWide).toBe(true)
+  })
+
+  it('switches at UPRIGHT_MIN_HEIGHT inside the safe area, and never for a window taller than wide', () => {
+    const at = Math.ceil(UPRIGHT_MIN_HEIGHT)
+    expect(computeGameLayout(1400, at, NO_INSETS).isWide).toBe(false)
+    expect(computeGameLayout(1400, at - 1, NO_INSETS).isWide).toBe(true)
+    expect(computeGameLayout(1400, at + 40, { top: 24, right: 0, bottom: 20, left: 0 }).isWide).toBe(true)
+    expect(computeGameLayout(400, 500, NO_INSETS).isWide).toBe(false)
   })
 })
 
