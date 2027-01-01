@@ -150,6 +150,7 @@ Rules that cross all of it (`notes/project-structure.md`):
 ## Look and theme (`notes/look-and-theme.md`)
 
 - **The felt is ONE `TableBackground`, at the root behind the whole stack** (the pack's `Backdrop`). No screen paints its own background, `GameLoading` included.
+- **The player's color is two colors.** As text it is `colors.primary` (`paletteTone: readableTone` in `pack.ts` darkens a pale one). As a fill it is exactly the color picked: `usePickedColors()`, or `useDialogAccent()`'s `fill` and `onFill` in a dialog. Never fill with `colors.primary`: yellow turns mustard. On a frosted well, colored text is `useCalendarLook().accent`.
 - The status bar is set by the stack's screen options (`useScreenOptions`), never by a `StatusBar` component.
 - Every `SegmentedButtons` comes from `@rific/feedback-press`, never Paper, with no `theme` or `density`: its own rounding keeps iOS from smearing the end segments' borders. A test scans for it.
 - The Monogram card back is the selected player's tag. Geometric is the default back.
@@ -177,7 +178,7 @@ Rules that cross all of it (`notes/project-structure.md`):
 
 ## Dialogs, toasts, rules and How to Play (`notes/dialogs-toasts-settings.md`)
 
-- **Every dialog is one family:** hud's `OverlayCard`, its compact `DialogHeader`, one shared button row. A one-button dialog ends in a single filled primary button.
+- **Every dialog is one family,** from `@rific/dialogs`, never hud: `OverlayCard`, its compact `DialogHeader`, one shared button row. A one-button dialog ends in a single filled primary button.
 - Game dialogs render in the game screen's own `Portal.Host` (`withGameProviders`), above every ghost overlay.
 - Toasts sit below the header, one at a time (`ThemedToaster`). Two short lines, a title and a caption, never one long sentence.
 - **A game's rules are settings,** following the player, shown in the Settings sheet and on the setup screen by the same `RuleRows`: one row that slides open. They apply to the next game. Keep a choice's label under about 140px, and make it say the rule by itself.
@@ -261,8 +262,8 @@ Every section title this file had before 2026-12-29, by the file in `.claude/not
 - **`hints.md`:** Hints; Look-ahead hints, a loss dialog everywhere, stats, touch and crowding; The hint glow
 - **`home-and-navigation.md`:** Home; Home chrome and popovers; Navigation speed; Screen transitions
 - **`layout-and-rotation.md`:** Layout; Rotated frame; Testing rotation; Foundation order; Top rows; OS portrait lock; The OS turns; iPad: every orientation, and room for the window controls; Big windows take the portrait layout, and the strip on a Mac
-- **`look-and-theme.md`:** Status bar, felt and loading; Card back tag: the Monogram back; Icons and splash; Safari shadow lines; Segmented switches on iOS
-- **`native-and-releases.md`:** The rename finished; The first Android build; The Android window and the update cover; The 2026-11-17 @tastic releases; Shell 0.26 and the rest; Shell 0.29 and hud 0.44; Shell 0.30 and the rest; Shell 0.31; Release review since 1.4.0; Shell 0.45.1; Shell 0.46.0
+- **`look-and-theme.md`:** Status bar, felt and loading; Card back tag: the Monogram back; A player's color as text and as a fill; Icons and splash; Safari shadow lines; Segmented switches on iOS
+- **`native-and-releases.md`:** The rename finished; The first Android build; The Android window and the update cover; The 2026-11-17 @tastic releases; Shell 0.26 and the rest; Shell 0.29 and hud 0.44; Shell 0.30 and the rest; Shell 0.31; Release review since 1.4.0; Shell 0.45.1; Shell 0.46.0; The 2026-12-31 package round, 1.7.0
 - **`players-and-profiles.md`:** @tastic/profile 0.12 and the font-load fix; The player button; Favorite profiles, and Profiles sideways
 - **`project-structure.md`:** Overview and commands as they stood; Architecture; Solitaire on @tastic/shell
 - **`rendering-performance.md`:** Performance, second pass; Animated props skip the shadow tree; Every dealt card leaked through its drag gesture

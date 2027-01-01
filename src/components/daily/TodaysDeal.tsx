@@ -1,3 +1,4 @@
+import { commaString } from '@rific/core'
 import { useToast } from '@rific/toaster'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -10,7 +11,6 @@ import type { RootState } from '@/redux/store'
 import { dailyErrorText, fetchDailyBoard, sendDailyWin, startDailyDeal, syncDailyLook } from '@/stores/daily'
 import { usePlayer, useProfiles } from '@/stores/profiles'
 import type { SolitaireGameId } from '@/stores/statsTypes'
-import { commaString } from '@/utils/commaString'
 
 import { dailyBoardHref, dailyPlayHref } from './dailyRoutes'
 import { DailyRow } from './DailyRow'

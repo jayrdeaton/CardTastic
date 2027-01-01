@@ -3,6 +3,7 @@
 // covered card's suit marked under its rank.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
+import { useDialogAccent } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
 import { type AnyCard, cardFaceColor, isJoker, rankLabel, type Suit, SUIT_SYMBOLS, suitInk, SuitPip } from '@tastic/cards'
 import { StyleSheet, View } from 'react-native'
@@ -93,10 +94,11 @@ export interface HandAction {
 /** The buttons over the hand, centered in a row around `y`. */
 export function ActionRow({ game, actions, y }: { game: string; actions: HandAction[]; y: number }) {
   const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   return (
     <View pointerEvents='box-none' style={[styles.actions, { top: y - 20 }]}>
       {actions.map(({ key, label, primary, disabled, onPress }) => (
-        <Button key={key} mode='contained' compact disabled={disabled} onPress={onPress} buttonColor={primary ? colors.primary : colors.surface} textColor={primary ? colors.onPrimary : colors.onSurface} style={styles.action} testID={`${game}-${key}`}>
+        <Button key={key} mode='contained' compact disabled={disabled} onPress={onPress} buttonColor={primary ? accent.fill : colors.surface} textColor={primary ? accent.onFill : colors.onSurface} style={styles.action} testID={`${game}-${key}`}>
           {label}
         </Button>
       ))}

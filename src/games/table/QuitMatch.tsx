@@ -1,9 +1,9 @@
 // Quit Match? for the two-player tables: a match isn't saved, so leaving one under way asks first, from the table's back arrow,
 // Android's back or the browser's back (Jay, 2026-11-15), as DuelTastic's and PuckTastic's matches do. The block on every way off the
-// table is @tastic/shell's useBackBlock; the dialog is hud's ConfirmDialog, worded as theirs. Every way out goes to the game's setup
+// table is @tastic/shell's useBackBlock; the dialog is @rific/dialogs' ConfirmDialog, worded as theirs. Every way out goes to the game's setup
 // screen (Jay, 2026-11-18).
 
-import { ConfirmDialog } from '@tastic/hud/chrome'
+import { ConfirmDialog } from '@rific/dialogs'
 import { useBackBlock } from '@tastic/shell'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useState } from 'react'

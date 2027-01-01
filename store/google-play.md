@@ -89,14 +89,15 @@ When the App Store description changes, change this one the same way (the three 
 CardTastic's first release on Android: eleven solitaire games and nine games for two to four players.
 ```
 
-**Release notes for the next version** (372 of 500, drafted 2026-12-14; "each game" made "a game" 2026-12-15, since the eleven solitaire games share one How to Play). Play still showed 1.2.8 on 2026-12-14 ("Updated on Nov 12, 2026"), so they cover everything since: the Daily Deals (1.3.0), 1.4.0 and the seats round. If 1.3.0 or 1.4.0 went out on Play after all, drop the lines it already carried:
+**Release notes for 1.7.0** (402 of 500, 2027-01-01). Play has 1.5.1, so they cover everything since; 1.6.0 was only ever on the web:
 
 ```
-• Daily Deals: the same shuffle for everyone each day in every solitaire game, always winnable
-• Every player at Crazy Eights and Four Crowns picks a profile and keeps their own stats
-• Smoother play and quicker screens, most of all on older phones
-• How to Play opens over the board the first time you play a game
-• Favorite a player to keep them at the top of every list
+• Settings is a full page now, with links to help and more free games
+• On tablets, Stats and Profiles are easier to read, and on bigger screens the score and buttons stay under the board
+• Pale player colors, like yellow, are easier to read
+• Messages no longer cover the game's title
+• In Golf, quick taps no longer play the card underneath
+• Deleting a profile removes its stats and achievements too
 ```
 
 **Graphics** (in `store/screenshots/google-play/`, gitignored like the App Store's):
@@ -147,7 +148,7 @@ Not collected: the profile's name (every player is named "CardTastic" on the ser
 
 ## Screenshots
 
-Eight phone shots (Play's most), retaken 2026-11-25 for 1.3.0, with 03-daily and 04-win retaken 2026-12-15 on 1.5.1 (the PLAYER button and the win card's compact header): the App Store's nine less RatSlap, with the same captions. Captioned in DejaVu Serif Bold (the app's font) above the capture in a Pixel bezel, on the felt sampled from each capture. The captions and alt text are in `store/google-play-screenshots.json`; paste each shot's `alt` into Play Console (140 at most, all 80 to 130 used). The PNGs and raw captures are gitignored. The 2026-11-11 set was seven shots from before the Daily Deals and the setup screens.
+Eight phone shots (Play's most), retaken 2026-11-25 for 1.3.0, with 04-win retaken 2026-12-15 on 1.5.1 (the win card's compact header), and 02-home and 03-daily retaken 2027-01-01 on 1.7.0 (Home's rows without their info buttons, and the setup page's clearer icons): the App Store's nine less RatSlap, with the same captions. Captioned in DejaVu Serif Bold (the app's font) above the capture in a Pixel bezel, on the felt sampled from each capture. The captions and alt text are in `store/google-play-screenshots.json`; paste each shot's `alt` into Play Console (140 at most, all 80 to 130 used). The PNGs and raw captures are gitignored. The 2026-11-11 set was seven shots from before the Daily Deals and the setup screens.
 
 | Shot | Caption | What it shows |
 |---|---|---|

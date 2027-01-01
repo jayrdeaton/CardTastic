@@ -174,6 +174,10 @@ describe('the Records tab', () => {
   const records = () => screen.queryAllByTestId('record-row').map((row) => row.props.accessibilityLabel as string)
   const oct21 = new Date(2026, 9, 21, 12).getTime()
 
+  // Only the date is held: a win in another year is named with its year, which broke these at the turn of 2027
+  beforeEach(() => void jest.useFakeTimers({ doNotFake: ['cancelAnimationFrame', 'cancelIdleCallback', 'clearImmediate', 'clearInterval', 'clearTimeout', 'hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'requestIdleCallback', 'setImmediate', 'setInterval', 'setTimeout'], now: new Date(2026, 9, 22, 12) }))
+  afterEach(() => void jest.useRealTimers())
+
   it("lists each rule set's best wins by best score, ranked, and by fastest on the switch", async () => {
     mockTopWins = { guest: { klondike: boards({ moves: 100, seconds: 300, at: oct21 }, { moves: 150, seconds: 200, at: null }, { moves: 90, seconds: 400, at: oct21 }) } }
     mockStats = statsWith([{ player: null, n: 3 }])

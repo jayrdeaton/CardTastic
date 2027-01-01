@@ -1,3 +1,4 @@
+import { readableTone } from '@rific/auto-paper'
 import type { PackDefinition, PackGameDefinition } from '@tastic/shell'
 
 import { CARD_FONT_FAMILY, CARD_FONTS } from '@/components/cardFont'
@@ -94,6 +95,9 @@ const solitaire = {
   edgeGuard: false,
   // Every profile color drawn muted, as the card backs are.
   previewColor: previewCardBack,
+  // The theme's colors are its words and line icons too, so a pale one (a yellow player's) comes darker in light mode, and a deep
+  // one lighter in dark mode. What's filled with the color is drawn as it was made: components/playerColors.ts.
+  paletteTone: readableTone,
   fonts: CARD_FONTS,
   fontFamily: CARD_FONT_FAMILY,
   // Its web pages in search results and link previews.

@@ -1,7 +1,7 @@
+import { commaString } from '@rific/core'
 import { StatRow } from '@tastic/hud/chrome'
 
 import { MatchStatsSection } from '@/games/table/MatchStatsSection'
-import { commaString } from '@/utils/commaString'
 
 /** Four Crowns' well on the Stats tab: the matches, the rounds gone out first, and the best (lowest) total. */
 export function FourCrownsStatsSections({ profileId }: { profileId: string | null }) {

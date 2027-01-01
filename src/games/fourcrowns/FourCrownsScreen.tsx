@@ -8,8 +8,8 @@
 // the whole time it's on the table (games/table/TableCards.tsx), so a card visibly goes from the stock to a hand to the
 // discard.
 
+import { useOverlayCardColors } from '@rific/dialogs'
 import { type AnyCard, CardSizeProvider } from '@tastic/cards'
-import { useOverlayCardColors } from '@tastic/hud/chrome'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'

@@ -1,10 +1,10 @@
+import { commaString } from '@rific/core'
 import { StatRow, StatSection } from '@tastic/hud/chrome'
 import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 
 import { type MatchGameId, type MatchPlayerStats, type MatchRecord, matchStatsFor, totalVsCpu } from '@/redux/matchStatsSlice'
 import type { RootState } from '@/redux/store'
-import { commaString } from '@/utils/commaString'
 
 import { CPU_LEVEL_LABELS, CPU_LEVELS } from './cpuLevel'
 

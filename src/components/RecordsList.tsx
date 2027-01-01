@@ -1,3 +1,4 @@
+import { commaString } from '@rific/core'
 import { localDateString } from '@tastic/achievements'
 import { StatSection, useWellColors } from '@tastic/hud/chrome'
 import type { Profile } from '@tastic/profile'
@@ -12,7 +13,6 @@ import { boardValue, TOP_WINS_KEPT, type TopWin, type TopWinsBoard } from '@/eng
 import { type VariantId, type VariantInfo, VARIANTS } from '@/engine/variants'
 import type { TopWinsState } from '@/redux/topWinsSlice'
 import { GAME_TITLES, type SolitaireGameId, type StatsState } from '@/stores/statsTypes'
-import { commaString } from '@/utils/commaString'
 
 /** The game picker's choice: one game, or All Games. */
 export type GameFilter = SolitaireGameId | 'all'

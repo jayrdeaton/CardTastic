@@ -1,9 +1,11 @@
 import { useAutoPaperTheme, useThemeSettings } from '@rific/auto-paper'
+import { DialogAccentProvider } from '@rific/dialogs'
 import { useOnlinePlayersSync } from '@tastic/profile/online'
 import { type FeedbackSounds, type PackGuide, type StackScreenOptions, useProfiles } from '@tastic/shell'
 import { type ReactNode, useEffect, useRef } from 'react'
 
 import { CardBackWarmup } from '@/components/CardBackWarmup'
+import { usePickedColors } from '@/components/playerColors'
 import { ReducedMotionBridge, useMotionReduced } from '@/components/reducedMotion'
 import { playerTheme } from '@/components/theme'
 import { useCardSoundPlayers } from '@/components/useCardSounds'
@@ -73,16 +75,18 @@ function OnlinePlayersSync() {
 
 /** Solitaire's own root (the pack's `Provider`), inside the shell's store, Theme and ProfilesProvider, around How to
  * Play and the stack: one stats and achievements context across all eleven games, Reduce Motion applied app-wide, the
- * theme sync above and the profiles' online players. */
+ * dialogs' buttons in the player's own color (playerColors.ts), the theme sync above and the profiles' online players. */
 export function SolitaireProvider({ children }: { children: ReactNode }) {
   return (
-    <GameStatsProvider>
-      <ProfileThemeSync />
-      <ReducedMotionBridge />
-      <OnlinePlayersSync />
-      <CardBackWarmup />
-      {children}
-    </GameStatsProvider>
+    <DialogAccentProvider color={usePickedColors().primary}>
+      <GameStatsProvider>
+        <ProfileThemeSync />
+        <ReducedMotionBridge />
+        <OnlinePlayersSync />
+        <CardBackWarmup />
+        {children}
+      </GameStatsProvider>
+    </DialogAccentProvider>
   )
 }
 

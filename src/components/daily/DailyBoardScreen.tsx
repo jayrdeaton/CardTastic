@@ -1,5 +1,6 @@
-import { useAutoPaperTheme } from '@rific/auto-paper'
-import { BaseStatsScreen, ScreenFrame, StatSection, useWellColors } from '@tastic/hud/chrome'
+import { commaString } from '@rific/core'
+import { Page, ScreenFrame } from '@rific/dialogs'
+import { StatSection, useWellColors } from '@tastic/hud/chrome'
 import { ProfileChip } from '@tastic/profile'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -9,11 +10,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { formatTime } from '@/components/GameChrome'
 import { formatDay } from '@/components/PlayCalendar'
+import { usePickedColors } from '@/components/playerColors'
 import { CHROME_FG } from '@/components/theme'
 import { ordinal } from '@/engine/topWins'
 import { type DailyBoard, type DailyBoardEntry, fetchDailyBoard, localDay } from '@/stores/daily'
 import { GAME_TITLES, type SolitaireGameId } from '@/stores/statsTypes'
-import { commaString } from '@/utils/commaString'
 import { safeBack } from '@/utils/navigation'
 
 // The page's cap in a window wider than tall (the page's own: a frame's would bring Back in from the window's corner with it)
@@ -52,7 +53,7 @@ function BoardContent({ game }: { game: SolitaireGameId }) {
   const you = board && 'rank' in board.you ? board.you : null
   const youOnBoard = !!board?.entries.some((entry) => entry.you)
   return (
-    <BaseStatsScreen title={`${GAME_TITLES[game]} Daily`} onBack={safeBack} insets={insets} maxContentWidth={MAX_WIDTH} fg={CHROME_FG} bg='transparent'>
+    <Page title={`${GAME_TITLES[game]} Daily`} onBack={safeBack} insets={insets} maxContentWidth={MAX_WIDTH} fg={CHROME_FG} bg='transparent'>
       <StatSection label={formatDay(day, new Date()).toUpperCase()}>
         {!board && !error && <ActivityIndicator style={styles.loading} />}
         {error && <Muted text={error} />}
@@ -69,7 +70,7 @@ function BoardContent({ game }: { game: SolitaireGameId }) {
           <Muted text={you.listed ? `${ordinal(you.rank)} today` : `You'd be ${ordinal(you.rank)} today. Only you can see this.`} />
         </StatSection>
       )}
-    </BaseStatsScreen>
+    </Page>
   )
 }
 
@@ -83,12 +84,12 @@ function Muted({ text }: { text: string }) {
 }
 
 function Row({ entry, header }: { entry?: DailyBoardEntry; header?: boolean }) {
-  const { colors } = useAutoPaperTheme()
+  const { primary } = usePickedColors()
   const { fg, fgMuted } = useWellColors()
   const variant = header ? 'labelSmall' : 'bodyMedium'
   const muted = { color: fgMuted }
   const strong = { color: header ? fgMuted : fg }
-  const color = entry?.color ?? colors.primary
+  const color = entry?.color ?? primary
   return (
     <View style={styles.row} testID={entry?.you ? 'daily-board-you' : undefined}>
       {/* Your row is outlined in your own color, the chip's, as the calendar outlines a picked day. It was the theme's

@@ -9,9 +9,9 @@
 // discard.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
+import { useOverlayCardColors } from '@rific/dialogs'
 import { Pressable } from '@rific/feedback-press'
 import { type Card, cardColor, CardSizeProvider, rankLabel, type Suit, SUIT_SYMBOLS } from '@tastic/cards'
-import { useOverlayCardColors } from '@tastic/hud/chrome'
 import { useActiveRound, useGuideCovering } from '@tastic/shell'
 import { useCallback, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'

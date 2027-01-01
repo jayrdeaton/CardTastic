@@ -268,11 +268,15 @@ From the 2026-12-24 review of all eleven released apps. Everything here was foun
 - **The `daily` URL param is trusted (low).** `src/games/shared/useDailyDeal.ts:32-36` and `src/app/play/[game].tsx:26` take it as given.
 - **`babel.config.cjs` adds the worklets plugin a second time (low).** babel-preset-expo already adds it.
 
+- **Canfield drops quick stock taps (low).** Found 2027-01-01: eight taps 150 ms apart draw four times, where every other game draws eight. Its default is Draw 3, whose fans go one at a time at about 0.6 s each, and a waiting tap gives up after 3 s (`STOCK_WAIT_MAX_MS` in `src/games/shared/stockWait.ts`). Klondike's Draw 3 shares the code. Either let a tap wait as long as the taps before it need, or fly the fans faster while taps are waiting.
+- **A covered board still saves (low).** Found 2027-01-01 with test links on Android: every mounted board saves again every 10 s (`useSaveInProgressBackstop`), so with two boards of one game in the stack, the older one can write over the newer one's save. No button in the app stacks them, only a `cardtastic://` link opened over a game. Saving only from the screen in front would do.
+- **Two-player tables crowd on a very short window (low).** Found 2027-01-01 in a phone's browser held sideways (844x390): in Six-Card Golf, Trash and Gin Rummy the prompt is drawn over the middle cards. The app holds a phone upright, so only the web shows it.
+
 ### Copies of shared code
 
 - **AsyncStorage Jest stub.** The same seven-line stub as AlphaTastic, Lumber and SlingScan, shadowing the in-memory mock `@infinitetoken/jest-config` already provides. Delete it and use the package's.
-- **BackHandler effects.** Three screens each write their own, and no package has a hook for it. One in `@rific/core` would do.
-- **`commaString`.** `src/utils/commaString.ts` is identical to AlphaTastic's and HexFleet's, and wrong for decimals (`1234.5678` gives `1,234.5,678`). One fixed copy belongs in `@rific/core`.
+- ✅ **BackHandler effects.** Done 2026-12-31: `useBackButton` from `@rific/core`.
+- **`commaString`.** From `@rific/core` since 2026-12-31. Left: `src/stores/achievementCatalog.ts` still imports it through `src/utils/commaString.ts`, because that file had uncommitted Game Center work in it. Point it at `@rific/core` once that's committed, and delete the util.
 - **Jest mocks.** The reanimated, gesture-handler, expo-router and worklets mocks are written per app (seven to nine variants of each across the fleet). They belong in `@infinitetoken/jest-config`.
 - **`PassCover`.** `src/games/table/PassCover.tsx` here and `src/shared/turns/PassCover.tsx` in AtlasTastic share most of their lines. It belongs in a `@tastic` package.
 - **`toastStackFrame`.** `src/components/ThemedToaster.tsx:8-37` has its own, with the older placement inside the title band. The shell's puts toasts below the header (Jay, 2026-12-17). See the decision below.

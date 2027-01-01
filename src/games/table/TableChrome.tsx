@@ -3,8 +3,8 @@
 // them), and whether the app is in the foreground.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useDialogAccent, useOverlayCardColors } from '@rific/dialogs'
 import { Button, IconButton } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { useAtComputer, useProfiles, useSeatColors } from '@tastic/shell'
 import { type ReactNode, useEffect, useState } from 'react'
 import { AppState, StyleSheet, View } from 'react-native'
@@ -124,7 +124,7 @@ export function TableOverlay({ humans, content, actionLabel, onAction, showBack 
 
 function TableOverlayCard({ viewer, content, actionLabel, onAction, showBack, testID }: { viewer: PlayerIndex; content: TableCardContent; actionLabel: string; onAction: () => void; showBack: boolean; testID: string }) {
   const back = useTableBack()
-  const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { fg } = useOverlayCardColors()
   return (
     <OverlayCard style={styles.card}>
@@ -141,7 +141,7 @@ function TableOverlayCard({ viewer, content, actionLabel, onAction, showBack, te
             Back
           </SecondaryButton>
         ) : null}
-        <Button mode='contained' onPress={onAction} style={overlayActionStyles.actionButton} buttonColor={colors.primary} textColor={colors.onPrimary} testID={`${testID}-action-${viewer}`}>
+        <Button mode='contained' onPress={onAction} style={overlayActionStyles.actionButton} buttonColor={accent.fill} textColor={accent.onFill} testID={`${testID}-action-${viewer}`}>
           {actionLabel}
         </Button>
       </View>

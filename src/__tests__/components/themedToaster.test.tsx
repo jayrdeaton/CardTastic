@@ -1,11 +1,12 @@
 import { getTintTextColor } from '@rific/auto-paper'
+import { OverlayCard } from '@rific/dialogs'
 import { Toast, Toaster, type ToasterProps } from '@rific/toaster'
-import { OverlayCard } from '@tastic/hud/chrome'
 import { HEADER_BOTTOM, TOAST_GAP } from '@tastic/shell'
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet, Text } from 'react-native'
 import { Icon, Provider as PaperProvider } from 'react-native-paper'
 
+import { usePickedColors } from '@/components/playerColors'
 import { ThemedToaster, TOAST_BADGE_SIZE, TOAST_LEVEL_ICONS, toastBadgeInk } from '@/components/ThemedToaster'
 import { showNoHintToast } from '@/games/shared/gameToasts'
 
@@ -22,8 +23,8 @@ jest.mock('react-native-paper', () => {
 })
 
 // The real card, wrapped so a test can see the toast was drawn on it.
-jest.mock('@tastic/hud/chrome', () => {
-  const actual = jest.requireActual('@tastic/hud/chrome')
+jest.mock('@rific/dialogs', () => {
+  const actual = jest.requireActual('@rific/dialogs')
   return { ...actual, OverlayCard: jest.fn((props: object) => actual.OverlayCard(props)) }
 })
 
@@ -64,14 +65,14 @@ describe('ThemedToaster', () => {
 
   // Jay, 2026-10-17: the toasts were "still missing custom colors or icons". A bare 20pt glyph in the dark theme's primary (the muted card back)
   // all but vanished on the dark frosted pill, so each icon is now a filled badge in its level's color with the glyph knocked out of it.
-  it("gives every level a bare glyph for its badge (the badge is the circle, so no ringed icons) in the theme's role for it", async () => {
+  it("gives every level a bare glyph for its badge (the badge is the circle, so no ringed icons): the player's own color for news, the theme's role for the rest", async () => {
     const props = await toasterProps()
     expect(props.levelIcons).toBe(TOAST_LEVEL_ICONS)
     expect(TOAST_LEVEL_ICONS).toEqual({ error: 'close-thick', info: 'information-variant', success: 'check-bold', warning: 'exclamation-thick' })
-    const { colors } = await new Promise<{ colors: Record<string, string> }>((resolve) => {
+    const { colors, primary } = await new Promise<{ colors: Record<string, string>; primary: string }>((resolve) => {
       const { useAutoPaperTheme } = jest.requireActual('@rific/auto-paper')
       function Read() {
-        resolve(useAutoPaperTheme())
+        resolve({ colors: useAutoPaperTheme().colors, primary: usePickedColors().primary })
         return null
       }
       void render(
@@ -80,7 +81,7 @@ describe('ThemedToaster', () => {
         </PaperProvider>
       )
     })
-    expect(props.levelColors).toEqual({ error: colors.danger, info: colors.primary, success: colors.success, warning: colors.warning })
+    expect(props.levelColors).toEqual({ error: colors.danger, info: primary, success: colors.success, warning: colors.warning })
   })
 
   it("draws the icon as a filled badge in the toast's color, as tall as a one-line pill less its inset, with the glyph in a contrasting ink", async () => {

@@ -1,4 +1,6 @@
 import { useAutoPaperTheme } from '@rific/auto-paper'
+import { commaString } from '@rific/core'
+import { Pressable } from '@rific/feedback-press'
 import Heatmap, { type DataPoint } from '@rific/heatmap'
 import { localDateString } from '@tastic/achievements'
 import { StatSection } from '@tastic/hud/chrome'
@@ -10,7 +12,6 @@ import { useSelector } from 'react-redux'
 import { dayLabel, TODAY_PULSES, useCalendarLook } from '@/components/PlayCalendar'
 import { isMotionReduced } from '@/components/reducedMotionFlag'
 import type { RootState } from '@/redux/store'
-import { commaString } from '@/utils/commaString'
 
 // How far in from the well's left edge the day's line may reach: clear of its "DAILY DEALS" label
 const DAY_LINE_LEFT = 140
@@ -46,7 +47,7 @@ export function dailyWinsByDay(history: RootState['dailyHistory'], players: stri
 export function DailyCalendar({ profileId, gameIds }: { profileId: string | null; gameIds: readonly string[] | null }) {
   const { colors } = useAutoPaperTheme()
   const { dark } = useTheme()
-  const { theme, colorScale } = useCalendarLook()
+  const { color, theme, colorScale } = useCalendarLook()
   const daily = useSelector((state: RootState) => state.daily.players)
   const history = useSelector((state: RootState) => state.dailyHistory)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
@@ -68,7 +69,7 @@ export function DailyCalendar({ profileId, gameIds }: { profileId: string | null
         <Text variant='labelMedium' numberOfLines={1} accessibilityLiveRegion='polite' style={[styles.dayLine, { color: colors.onSurfaceVariant }]} testID='daily-calendar-line'>
           {line}
         </Text>
-        <Heatmap.Calendar data={data} color={colors.primary} colorScheme={dark ? 'dark' : 'light'} colorScale={colorScale} theme={theme} animated={!isMotionReduced()} todayPulses={TODAY_PULSES} selectedDate={selectedDay} onSelectionChange={setSelectedDay} renderTooltip={noTooltip} tooltipLabel='Daily' tooltipEmptyLabel='No Dailies' />
+        <Heatmap.Calendar pressable={Pressable} data={data} color={color} colorScheme={dark ? 'dark' : 'light'} colorScale={colorScale} theme={theme} animated={!isMotionReduced()} todayPulses={TODAY_PULSES} selectedDate={selectedDay} onSelectionChange={setSelectedDay} renderTooltip={noTooltip} tooltipLabel='Daily' tooltipEmptyLabel='No Dailies' />
       </View>
     </StatSection>
   )

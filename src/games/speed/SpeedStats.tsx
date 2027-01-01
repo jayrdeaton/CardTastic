@@ -1,7 +1,7 @@
+import { commaString } from '@rific/core'
 import { StatRow } from '@tastic/hud/chrome'
 
 import { MatchStatsSection } from '@/games/table/MatchStatsSection'
-import { commaString } from '@/utils/commaString'
 
 /** Speed's well on the Stats tab: the matches, and every card played in them. */
 export function SpeedStatsSections({ profileId }: { profileId: string | null }) {

@@ -48,7 +48,7 @@ CardTastic (CardTastic: Solitaire & More on the App Store, where plain CardTasti
 | [`@tastic/cardtastic-engine`](https://www.npmjs.com/package/@tastic/cardtastic-engine) | The solitaire rules and recorded runs, shared with the game server that replays Daily Deals |
 | [`@tastic/core`](https://github.com/jayrdeaton/React-Native-Game-Core) | Layout math (content bounds, clamping) |
 | [`@tastic/cards`](https://www.npmjs.com/package/@tastic/cards) | Card faces, backs, and the decorated art pack, card size context, shared card vocabulary |
-| [`@tastic/hud`](https://www.npmjs.com/package/@tastic/hud) | Screen frame, settings and update dialogs, stats screen rows, popovers and color picker, how-to-play guide |
+| [`@tastic/hud`](https://www.npmjs.com/package/@tastic/hud) | Screen frame, stats screen rows, popovers and color picker, how-to-play guide |
 | [`@tastic/profile`](https://www.npmjs.com/package/@tastic/profile) | Player profiles, picker, roster and Edit Profile screens, shared App Group sync, and each profile's anonymous online player (`@tastic/profile/online`) |
 | [`@tastic/achievements`](https://www.npmjs.com/package/@tastic/achievements) | Tiered achievement catalog, win and day streaks, Redux-backed persistence |
 | [`@tastic/sprites`](https://www.npmjs.com/package/@tastic/sprites) | Fireworks on a win |
@@ -56,12 +56,15 @@ CardTastic (CardTastic: Solitaire & More on the App Store, where plain CardTasti
 | [`@tastic/edge-guard`](https://www.npmjs.com/package/@tastic/edge-guard) | Peer dependency of `@tastic/shell` |
 | [`@rific/heatmap`](https://www.npmjs.com/package/@rific/heatmap) | The stats screen's play calendar |
 | [`@rific/gestures`](https://www.npmjs.com/package/@rific/gestures) | Peer dependency of `@tastic/shell` and `@tastic/profile` |
-| [`@rific/core`](https://www.npmjs.com/package/@rific/core) | Redux settings slice factory, safe back navigation |
+| [`@rific/core`](https://www.npmjs.com/package/@rific/core) | Redux settings slice factory, safe back navigation, number and back-button helpers |
+| [`@rific/dialogs`](https://www.npmjs.com/package/@rific/dialogs) | Dialog cards, headers and buttons, pages, and the Settings screen |
+| [`@rific/scroll-view`](https://www.npmjs.com/package/@rific/scroll-view) | Lists that fade at their edges |
+| [`@rific/review-prompt`](https://www.npmjs.com/package/@rific/review-prompt) | Asks for a store rating after a few good moments |
 | [`@rific/auto-paper`](https://www.npmjs.com/package/@rific/auto-paper) | React Native Paper theming from the profile color, light/dark appearance |
 | [`@rific/feedback-press`](https://www.npmjs.com/package/@rific/feedback-press) | Buttons with haptic and sound feedback, pooled card sounds |
 | [`@rific/toaster`](https://www.npmjs.com/package/@rific/toaster) | Toast notifications (no moves for a hint, update errors) |
 | [`@rific/splash-gate`](https://www.npmjs.com/package/@rific/splash-gate) | Keeps the splash screen up until the theme, fonts, and profiles are ready |
-| [`@rific/updater`](https://www.npmjs.com/package/@rific/updater) | OTA update checks behind `@tastic/hud`'s update dialog |
+| [`@rific/updater`](https://www.npmjs.com/package/@rific/updater) | OTA update checks behind `@tastic/shell`'s update toast |
 | [`@rific/focus-chain`](https://www.npmjs.com/package/@rific/focus-chain) | Peer dependency of `@tastic/profile` for form focus |
 
 ## Getting started

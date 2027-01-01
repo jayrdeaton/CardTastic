@@ -8,7 +8,7 @@
 // game's name is in the screen's header (the shell's), not here. In a window wider than tall (a phone held sideways) the
 // two sections sit side by side.
 
-import { ConfirmDialog } from '@tastic/hud/chrome'
+import { ConfirmDialog } from '@rific/dialogs'
 import type { LoadoutOptionsProps } from '@tastic/shell'
 import { useState } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'

@@ -1,6 +1,5 @@
-import { useAutoPaperTheme } from '@rific/auto-paper'
+import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useDialogAccent, useOverlayCardColors } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
 
@@ -16,13 +15,13 @@ export interface LossBannerProps {
  * games/shared/useStuckLossCheck.ts). Visual sibling of WinBanner.tsx, the same fleet overlay card,
  * but no score/time/moves summary - a loss has none worth showing. */
 export function LossBanner({ onNewGame, onUndo }: LossBannerProps) {
-  const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { fg } = useOverlayCardColors()
   return (
     // The backdrop takes every touch, like WinBanner's: Undo is on the card, and Home/Settings are portaled above it.
     <OverlayBackdrop style={styles.overlay}>
       <OverlayCard style={styles.card}>
-        {/* The theme's primary like every other dialog's header (it used to be the muted ink, a
+        {/* The player's color like every other dialog's header (it used to be the muted ink, a
           deliberate "not a celebration"; Jay, 2026-10-15, wants one header everywhere). */}
         <DialogHeader icon='cards-outline' title='No Moves Left' />
         <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
@@ -34,7 +33,7 @@ export function LossBanner({ onNewGame, onUndo }: LossBannerProps) {
               Undo
             </SecondaryButton>
           ) : null}
-          <Button mode='contained' onPress={onNewGame} style={onUndo ? overlayActionStyles.actionButton : overlayActionStyles.actionButtonSingle} buttonColor={colors.primary} textColor={colors.onPrimary} testID='loss-new-game'>
+          <Button mode='contained' onPress={onNewGame} style={onUndo ? overlayActionStyles.actionButton : overlayActionStyles.actionButtonSingle} buttonColor={accent.fill} textColor={accent.onFill} testID='loss-new-game'>
             New Game
           </Button>
         </View>

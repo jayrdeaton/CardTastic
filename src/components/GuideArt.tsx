@@ -5,6 +5,8 @@ import { Icon, Text } from 'react-native-paper'
 
 import { HINT_RING_TONE } from '@/constants/theme'
 
+import { usePickedColors } from './playerColors'
+
 // Solitaire's illustrations for the how-to-play cards (see constants/guideSteps.tsx). None of
 // @tastic/hud/guide's shared pictures (a swipe, key caps, a split phone) fits a card game, so these
 // are drawn here. Plain Views, Paper Icons and Text only: no Skia, no SVG, and deliberately not the
@@ -174,8 +176,8 @@ export function GuideScore() {
 // on. Only the card to move is ringed, as in a game (the game's glide shows where it goes).
 export function GuideHint() {
   const { colors } = useAutoPaperTheme()
-  // The game's hint ring color (theme.ts's hintGreen): the theme's tertiary, lifted.
-  const ringColor = getTonalColor(colors.tertiary, HINT_RING_TONE)
+  // The game's hint ring color (theme.ts's hintGreen): the player's tertiary, lifted.
+  const ringColor = getTonalColor(usePickedColors().tertiary, HINT_RING_TONE)
   const ring = [styles.hintRing, { borderColor: ringColor, boxShadow: `0 0 8px 1px ${ringColor}` }]
 
   return (

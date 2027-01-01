@@ -1,4 +1,5 @@
 import { getBlendedColor } from '@rific/auto-paper'
+import { commaString } from '@rific/core'
 import { SegmentedButtons } from '@rific/feedback-press'
 import { getAchievementCatalogRows } from '@tastic/achievements'
 import { AchievementRow, LOCKED_BADGE_COLOR, StatRow, StatSection, useWellColors } from '@tastic/hud/chrome'
@@ -22,7 +23,6 @@ import { useProfiles } from '@/stores/profiles'
 import { getAverageWin, getBestParRatio, getBestStreak, getBusiestDay, getCardsDealt, getGamesWon, getGameView, getLeastPlayedGame, getMostPlayedGame, getProfileStatsView, getTotalHintsUsed, getTotalLosses, getTotalMoves, getTotalPlayed, getTotalSeconds, getTotalUndosUsed, getTotalWins, getTotalWinsWithoutHint } from '@/stores/statsEngine'
 import { GAME_TITLES, SOLITAIRE_GAME_IDS, type SolitaireGameId, type StatsState } from '@/stores/statsTypes'
 import { DEFAULT_PROFILE_STATS } from '@/stores/statsValidation'
-import { commaString } from '@/utils/commaString'
 
 // What Solitaire puts on @tastic/shell's stats screen (app/stats.tsx): the Stats tab's section across every game
 // (`SolitaireStatsSections`, the pack's `StatsSections`), each game's rule sets (`gameStatsSections`, each game's

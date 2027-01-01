@@ -1,6 +1,5 @@
-import { useAutoPaperTheme } from '@rific/auto-paper'
+import { overlayActionStyles, SecondaryButton, useDialogAccent, useOverlayCardColors } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
-import { overlayActionStyles, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Text } from 'react-native-paper'
@@ -23,13 +22,13 @@ export function dailyPlace(rank: number, listed: boolean, day: string, today: st
 /**
  * The win card's Daily Deal part: where the win stands, and the card's buttons. The first time a profile wins one it asks whether
  * their wins show on the public boards (Jay, 2026-11-18). The win is on the server already, unseen (players.listed), so the question
- * costs no time on the clock. Every row of buttons is the dialogs' one (Jay, 2026-11-21): one filled button in the theme's primary,
- * and a muted one (hud's SecondaryButton, never the primary, which on a yellow theme was hard to read as an outline). Asking, the
+ * costs no time on the clock. Every row of buttons is the dialogs' one (Jay, 2026-11-21): one filled button in the player's color,
+ * and a muted one (@rific/dialogs' SecondaryButton, never the primary, which on a yellow theme was hard to read as an outline). Asking, the
  * question's own buttons are the card's: Keep Private and Show My Wins (it was Not Now and Show Me, which read as "show me the
  * board"), then See Board once it's answered. A Daily is always a profile's (stores/online.ts).
  */
 export function DailyWinSection({ game, onSeeBoard }: { game: SolitaireGameId; onSeeBoard: () => void }) {
-  const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { fg, fgMuted } = useOverlayCardColors()
   const { profile, profileId, color } = usePlayer()
   const deal = useSelector((state: RootState) => (profileId ? state.daily.deals[profileId]?.[game] : undefined))
@@ -70,7 +69,7 @@ export function DailyWinSection({ game, onSeeBoard }: { game: SolitaireGameId; o
     </Text>
   )
   const primary = (label: string, onPress: () => void, testID: string, single = false) => (
-    <Button mode='contained' onPress={onPress} disabled={busy} style={single ? overlayActionStyles.actionButtonSingle : overlayActionStyles.actionButton} buttonColor={colors.primary} textColor={colors.onPrimary} testID={testID}>
+    <Button mode='contained' onPress={onPress} disabled={busy} style={single ? overlayActionStyles.actionButtonSingle : overlayActionStyles.actionButton} buttonColor={accent.fill} textColor={accent.onFill} testID={testID}>
       {label}
     </Button>
   )

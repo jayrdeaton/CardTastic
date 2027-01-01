@@ -1,11 +1,13 @@
 import { getTintTextColor, useAutoPaperTheme } from '@rific/auto-paper'
+import { OverlayCard } from '@rific/dialogs'
 import { type ToastCardProps, Toaster, type ToastLevel } from '@rific/toaster'
-import { OverlayCard } from '@tastic/hud/chrome'
 import { toastStackFrame, useToastHeaderBottom } from '@tastic/shell'
 import { useMemo } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Icon } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { usePickedColors } from './playerColors'
 
 /** The badge's size, as wide as a one-line pill is tall less its 6pt inset all round, so it sits concentric with the pill's rounded end. */
 export const TOAST_BADGE_SIZE = 28
@@ -19,7 +21,7 @@ export const TOAST_LEVEL_ICONS: Record<ToastLevel, string> = {
   warning: 'exclamation-thick'
 }
 
-// The card is hud's OverlayCard, the surface every dialog here is drawn on (untinted, and blurring what's behind it while the player's Blur
+// The card is @rific/dialogs' OverlayCard, the surface every dialog here is drawn on (untinted, and blurring what's behind it while the player's Blur
 // setting is on), so a toast is one of the same family. The toaster's own card style (a row, its padding and the pill shape below) is laid
 // over OverlayCard's dialog padding and corner radius.
 function ToastCard({ children, style }: ToastCardProps) {
@@ -48,14 +50,15 @@ function ToastIcon({ color, name }: { color?: string; name: string; size?: numbe
  * in, with `passThrough`, so only a toast takes a touch over the stack. */
 export function ThemedToaster() {
   const { colors, fonts } = useAutoPaperTheme()
+  const { primary } = usePickedColors()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const headerBottom = useToastHeaderBottom()
   // The shell's place for every pack's toasts, below the header (Jay, 2026-12-27: no band of CardTastic's own)
   const wrapperStyle = toastStackFrame(width, insets, headerBottom)
-  // Each level's badge in the theme's own role for it: the primary (the player's color) for news, auto-paper's success, warning and danger
+  // Each level's badge in its own color: the player's for news, auto-paper's success, warning and danger
   // roles for the rest.
-  const levelColors = useMemo(() => ({ error: colors.danger, info: colors.primary, success: colors.success, warning: colors.warning }), [colors.danger, colors.primary, colors.success, colors.warning])
+  const levelColors = useMemo(() => ({ error: colors.danger, info: primary, success: colors.success, warning: colors.warning }), [primary, colors.danger, colors.success, colors.warning])
   const labelStyle = useMemo(() => [fonts.bodyMedium, styles.label], [fonts.bodyMedium])
   const captionStyle = useMemo(() => [fonts.bodySmall, styles.caption, { color: colors.onSurfaceVariant }], [colors.onSurfaceVariant, fonts.bodySmall])
   // clearButton/historyButton default to a "clear"/"history" chip stacked by the toasts - this app never surfaces a reason to dig through past

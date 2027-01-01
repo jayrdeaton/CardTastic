@@ -1,4 +1,4 @@
-import { DialogHeader } from '@tastic/hud/chrome'
+import { DialogHeader } from '@rific/dialogs'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 import { BackHandler } from 'react-native'
 import { Provider as PaperProvider } from 'react-native-paper'
@@ -12,15 +12,15 @@ jest.mock('@/components/cardFont', () => ({ CARD_FONT_FAMILY: 'TestSerif' }))
 jest.mock('@/stores/gameStats', () => ({ useGameStats: () => ({ lastWin: null }) }))
 
 // The real header, wrapped so a test can read what each dialog handed it.
-jest.mock('@tastic/hud/chrome', () => {
-  const actual = jest.requireActual('@tastic/hud/chrome')
+jest.mock('@rific/dialogs', () => {
+  const actual = jest.requireActual('@rific/dialogs')
   return { ...actual, DialogHeader: jest.fn((props: object) => actual.DialogHeader(props)) }
 })
 
-// Jay, 2026-10-15: "I value consistency above all else." Every dialog opens with @tastic/hud's
-// DialogHeader (icon beside the title in the theme's primary, its one form since hud 0.44) and ends in the shared
-// action row, on the same untinted card. These pin Solitaire's own three dialogs to it; hud's tests
-// pin ConfirmDialog, the How to Play guide and the Settings sheet.
+// Jay, 2026-10-15: "I value consistency above all else." Every dialog opens with @rific/dialogs'
+// DialogHeader (icon beside the title in the player's color) and ends in the shared
+// action row, on the same untinted card. These pin Solitaire's own three dialogs to it; the package's
+// tests pin ConfirmDialog, and hud's the How to Play guide and the Settings sheet.
 
 function lastHeaderProps() {
   return (DialogHeader as unknown as jest.Mock).mock.lastCall![0]
@@ -92,7 +92,7 @@ describe('the win and loss cards', () => {
     expect(screen.getByRole('header', { name: 'You Won!' })).toBeTruthy()
   })
 
-  it("LossBanner opens with the same header, in the theme's primary too (not a muted one of its own)", async () => {
+  it("LossBanner opens with the same header, in the player's color too (not a muted one of its own)", async () => {
     await show(<LossBanner onNewGame={jest.fn()} onUndo={jest.fn()} />)
 
     expect(lastHeaderProps()).toEqual(expect.objectContaining({ icon: 'cards-outline', title: 'No Moves Left' }))

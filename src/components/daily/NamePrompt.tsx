@@ -1,9 +1,9 @@
-import { useAutoPaperTheme } from '@rific/auto-paper'
+import { useBackButton } from '@rific/core'
+import { accentHeaderProps, DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useDialogAccent, useOverlayCardColors } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, SecondaryButton, useOverlayCardColors } from '@tastic/hud/chrome'
 import { MAX_PROFILE_NAME_LENGTH } from '@tastic/profile'
-import { useEffect, useRef, useState } from 'react'
-import { BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
+import { useState } from 'react'
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
 import { Portal, Text, TextInput } from 'react-native-paper'
 
 interface NamePromptProps {
@@ -20,28 +20,16 @@ export const tagOfName = (name: string) => (Array.from(name.trim())[0] ?? '').to
 
 /**
  * Who's Playing?, for a guest about to play a Daily Deal or open its board: a Daily is always a profile's (stores/online.ts), so a
- * guest names one (Jay, 2026-11-20, as HexFleet makes a guest's typed name a profile when they go online). @tastic/hud's
+ * guest names one (Jay, 2026-11-20, as HexFleet makes a guest's typed name a profile when they go online). @rific/dialogs'
  * ConfirmDialog look, with a name field under the message. Android's back cancels it, as ConfirmDialog's does.
  */
 export function NamePrompt({ visible, confirmLabel, onDone, onCancel }: NamePromptProps) {
-  const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { fg } = useOverlayCardColors()
   const [name, setName] = useState('')
   const trimmed = name.trim()
 
-  // Through a ref, so the back listener is added once per opening (ConfirmDialog's idiom)
-  const onCancelRef = useRef(onCancel)
-  useEffect(() => {
-    onCancelRef.current = onCancel
-  })
-  useEffect(() => {
-    if (!visible) return
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onCancelRef.current()
-      return true
-    })
-    return () => subscription.remove()
-  }, [visible])
+  useBackButton(onCancel, { active: visible })
 
   if (!visible) return null
   const done = () => {
@@ -54,14 +42,14 @@ export function NamePrompt({ visible, confirmLabel, onDone, onCancel }: NameProm
         {/* The keyboard comes up with the field: on iOS the card rises above it */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.avoider}>
           <OverlayCard style={styles.card}>
-            <DialogHeader icon='account-plus-outline' title="Who's Playing?" color={colors.primary} />
+            <DialogHeader icon='account-plus-outline' title="Who's Playing?" {...accentHeaderProps(accent)} />
             <Text variant='bodyLarge' style={[styles.body, { color: fg }]}>
               Daily Deals are played as a profile. Type your name to make one.
             </Text>
             <TextInput mode='outlined' dense value={name} onChangeText={setName} maxLength={MAX_PROFILE_NAME_LENGTH} placeholder='Your name' accessibilityLabel='Your name' autoFocus autoCapitalize='words' returnKeyType='done' onSubmitEditing={done} style={styles.field} testID='daily-name-input' />
             <View style={overlayActionStyles.actions}>
               <SecondaryButton onPress={onCancel}>Cancel</SecondaryButton>
-              <Button mode='contained' onPress={done} disabled={!trimmed} style={overlayActionStyles.actionButton} buttonColor={colors.primary} textColor={colors.onPrimary} testID='daily-name-play'>
+              <Button mode='contained' onPress={done} disabled={!trimmed} style={overlayActionStyles.actionButton} buttonColor={accent.fill} textColor={accent.onFill} testID='daily-name-play'>
                 {confirmLabel}
               </Button>
             </View>

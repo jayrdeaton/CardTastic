@@ -275,8 +275,11 @@ describe('the win card', () => {
   // A Daily belongs to the date its clock started (Jay, 2026-11-21: midnight stays the turn of the day), so one dealt before
   // midnight and won after it stands on its own date's board
   it("names the deal's date when it was dealt before today", async () => {
+    // Only the date is held: a day in another year is named with its year, which broke this at the turn of 2027
+    jest.useFakeTimers({ doNotFake: ['cancelAnimationFrame', 'cancelIdleCallback', 'clearImmediate', 'clearInterval', 'clearTimeout', 'hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'requestIdleCallback', 'setImmediate', 'setInterval', 'setTimeout'], now: new Date(2026, 10, 18, 12) })
     await show(<DailyWinSection game='klondike' onSeeBoard={mockSeeBoard} />, { players: { kid: { ...PLAYER, listed: true } }, deals: { kid: { klondike: { ...DEAL, day: '2026-11-17', result: RESULT } } } })
     expect(screen.getByText('3rd on Nov 17')).toBeTruthy()
+    jest.useRealTimers()
   })
 
   // A Daily is always a profile's (stores/online.ts): Guest has none to show

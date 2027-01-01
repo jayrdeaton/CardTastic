@@ -9,7 +9,7 @@
 // two sharing the screen it sits in the band between them, and face to face it names the game too: everywhere else the
 // shell's header does (titleShown; Jay, 2026-11-21: the name right over the seat buttons read as one of the options).
 
-import { FadingScrollView } from '@rific/auto-paper'
+import { FadingScrollView } from '@rific/scroll-view/fading'
 import type { LoadoutOptionsProps } from '@tastic/shell'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Text } from 'react-native-paper'

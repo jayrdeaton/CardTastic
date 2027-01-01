@@ -1,7 +1,7 @@
+import { commaString } from '@rific/core'
 import { StatRow } from '@tastic/hud/chrome'
 
 import { MatchStatsSection } from '@/games/table/MatchStatsSection'
-import { commaString } from '@/utils/commaString'
 
 /** Six-Card Golf's well on the Stats tab: the matches, the holes played and the lowest hole ever. */
 export function SixCardGolfStatsSections({ profileId }: { profileId: string | null }) {

@@ -1,6 +1,6 @@
-import { useAutoPaperTheme } from '@rific/auto-paper'
+import { commaString } from '@rific/core'
+import { overlayActionStyles, OverlayBackdrop, OverlayCard, useDialogAccent, useOverlayCardColors } from '@rific/dialogs'
 import { Button } from '@rific/feedback-press'
-import { overlayActionStyles, OverlayBackdrop, OverlayCard, useOverlayCardColors } from '@tastic/hud/chrome'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -14,7 +14,6 @@ import { describeRank, rankWin } from '@/engine/topWins'
 import type { VariantId } from '@/engine/variants'
 import { activeDailyScope } from '@/stores/dailyScope'
 import { useGameStats } from '@/stores/gameStats'
-import { commaString } from '@/utils/commaString'
 
 import { MedalHeader } from './MedalHeader'
 
@@ -27,11 +26,11 @@ export interface WinBannerProps {
   onNewGame: () => void
 }
 
-/** The post-win overlay, shared by every game: the fleet's overlay card (@tastic/hud's
+/** The post-win overlay, shared by every game: the fleet's overlay card (@rific/dialogs'
  * OverlayBackdrop/OverlayCard, the card ConfirmDialog and every other game's game-over dialog use) with the score summary, each number over its par, and a New Game button. Home is GameChrome's own corner button,
  * which is portaled above this backdrop so it stays live. */
 export function WinBanner({ elapsedSeconds, moves, score, variant, onNewGame }: WinBannerProps) {
-  const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   const { fg, fgMuted } = useOverlayCardColors()
   // A Daily Deal's win: where it stands today, and its board in place of another game
   const [daily] = useState(activeDailyScope)
@@ -110,7 +109,7 @@ export function WinBanner({ elapsedSeconds, moves, score, variant, onNewGame }: 
           <DailyWinSection game={daily.game} onSeeBoard={() => router.push(dailyBoardHref(daily.game))} />
         ) : (
           <View style={overlayActionStyles.actions}>
-            <Button mode='contained' onPress={onNewGame} style={overlayActionStyles.actionButtonSingle} buttonColor={colors.primary} textColor={colors.onPrimary} testID='win-new-game'>
+            <Button mode='contained' onPress={onNewGame} style={overlayActionStyles.actionButtonSingle} buttonColor={accent.fill} textColor={accent.onFill} testID='win-new-game'>
               New Game
             </Button>
           </View>

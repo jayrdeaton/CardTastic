@@ -124,3 +124,18 @@ Store, same day: the App Store has 1.3.0 live (released 2026-12-02); Google Play
 - **The splash goes after 10 s whatever happens,** with a warning naming what it was waiting for.
 - **Native:** the iOS fingerprint moved (`42b1c28e` to `fc1e8a92`), Android's didn't (`2b924608`). No build had the old one, so the next build of both is still the one to make.
 - **Checked:** lint, types and tests pass (2,131). On the web: RatSlap's setup page, and a cold load going back into Klondike. Not on a device.
+
+## The 2026-12-31 package round, 1.7.0 (2027-01-01)
+
+Every package at its newest, for the fleet's round: `@tastic/shell` 0.52.1, hud 0.58.0, profile 0.40.1, `@rific/core` 0.6.0, auto-paper 0.21.1, feedback-press 0.16.4, updater 0.10.0, and two new ones here, `@rific/dialogs` 0.3.1 and `@rific/scroll-view` 1.4.1, which took the dialogs out of hud and the fading scroller out of auto-paper. `@tastic/cardtastic-engine` stays at 0.3.0, so no rule or deal changed. What Expo's SDK pins stays where it is, and so do ESLint 10 and TypeScript 7.
+
+- **Page Not Found** (`src/app/+not-found.tsx`, the shell's) over the felt, with a way Home.
+- **On an iPad held upright** Stats, Profiles, Edit Profile and Settings are a centered 640pt column.
+- **Pale player colors read as text:** look-and-theme.md, "A player's color as text and as a fill".
+- **Helpers from the packages:** `commaString`, `isRecord` and `useBackButton` from `@rific/core`. `src/utils/commaString.ts` only passes it on, for the Game Center work that still imports it.
+- **The `react-native-svg` patch** still applies and is still needed (upstream issue 3116 is open, and Expo keeps 15.16.0).
+- **TalkBack couldn't reach Back or Settings on a solitaire board.** The corner buttons sat in a box with no height, and Android leaves whatever is in one out of its accessibility tree, though it draws and takes presses. Their layer is the whole screen now (`GameChrome`'s `cornerButtons`, pinned by `gameChromeCorners.test.tsx`). Any box of absolutely placed buttons needs a size of its own.
+- **The calendars' days had no click or buzz.** `@rific/heatmap` presses through React Native's own `Pressable` unless it's given one: all three (Stats' days and hours, Records' Daily Deals) pass feedback-press's as `pressable` now (`heatmapPress.test.ts` scans for it).
+- **The picture seed bundles `@rific/core` by its source** (`store/seed/generate.mjs`): the stats code takes `isRecord` and `commaString` from it now, and its built file loads React Native, which Node can't read. A script that runs the app's code in Node needs `conditions: ['react-native']` for it.
+- **Tests that failed once the year changed:** two expected "Nov 17" and "Oct 21", and from 2027 the app rightly adds ", 2026". They set the date now.
+- **Native:** profile and others moved, so phones need a new build of both, and no over-the-air update from here reaches an older one.

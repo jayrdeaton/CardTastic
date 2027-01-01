@@ -1,13 +1,13 @@
-import { FadingScrollView, useAutoPaperTheme } from '@rific/auto-paper'
+import { useAutoPaperTheme } from '@rific/auto-paper'
+import { commaString, useBackButton } from '@rific/core'
+import { accentHeaderProps, DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard, useDialogAccent } from '@rific/dialogs'
 import { Button, Pressable } from '@rific/feedback-press'
-import { DialogHeader, overlayActionStyles, OverlayBackdrop, OverlayCard } from '@tastic/hud/chrome'
-import { useEffect } from 'react'
-import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { FadingScrollView } from '@rific/scroll-view/fading'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Portal, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { Par } from '@/engine/par'
-import { commaString } from '@/utils/commaString'
 
 import { CARD_FONT_FAMILY } from './cardFont'
 
@@ -23,7 +23,7 @@ interface RulesDialogProps {
 }
 
 /** "How to play" sheet for a game - a bulleted rules list, reached from GameChrome's info button and
- * each Home tile's. Built from the fleet's dialog parts (@tastic/hud's OverlayBackdrop/OverlayCard,
+ * each Home tile's. Built from the fleet's dialog parts (@rific/dialogs' OverlayBackdrop/OverlayCard,
  * DialogHeader and the single-button action row), so it matches the Settings sheet, the New Game
  * confirm and the win/loss cards (Jay, 2026-10-15: "I value consistency above all else"). It used to
  * be a Paper Modal with its own plain dark title and a 160pt "Got it" button. ConfirmDialog itself
@@ -31,6 +31,7 @@ interface RulesDialogProps {
  * (and unlike a confirm), a tap outside the card or Android's back button closes it. */
 export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = true }: RulesDialogProps) {
   const { colors } = useAutoPaperTheme()
+  const accent = useDialogAccent()
   // The card's cap is a number, never a percentage: the window's height less its safe-area edges and the
   // backdrop's 24pt gutter on each side, so a long list scrolls inside the card instead of running
   // off the screen.
@@ -38,14 +39,7 @@ export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = t
   const insets = useSafeAreaInsets()
   const maxHeight = Math.max(0, height - insets.top - insets.bottom - OVERLAY_GUTTER * 2)
 
-  useEffect(() => {
-    if (!visible) return undefined
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onDismiss()
-      return true
-    })
-    return () => subscription.remove()
-  }, [visible, onDismiss])
+  useBackButton(onDismiss, { active: visible })
 
   if (!visible) return null
 
@@ -56,9 +50,9 @@ export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = t
         <OverlayCard accessibilityViewIsModal style={[styles.card, { maxHeight }]}>
           {/* The header scrolls away with the rules, as on the Settings sheet, so a long list gets the
             whole card once scrolled; Done stays pinned below, and the rules fade out above it while
-            there is more to read (auto-paper's FadingScrollView, the Settings sheet's too). */}
+            there is more to read (@rific/scroll-view's FadingScrollView, the Settings sheet's too). */}
           <FadingScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} testID='rules-scroll'>
-            <DialogHeader icon='information-outline' title={title} />
+            <DialogHeader icon='information-outline' title={title} {...accentHeaderProps(accent)} />
             <View>
               {rules.map((rule, i) => (
                 <View key={i} style={styles.row}>
@@ -74,7 +68,7 @@ export function RulesDialog({ visible, onDismiss, title, rules, par, scoring = t
             </View>
           </FadingScrollView>
           <View style={overlayActionStyles.actions}>
-            <Button mode='contained' onPress={onDismiss} style={overlayActionStyles.actionButtonSingle} buttonColor={colors.primary} textColor={colors.onPrimary} testID='rules-done'>
+            <Button mode='contained' onPress={onDismiss} style={overlayActionStyles.actionButtonSingle} buttonColor={accent.fill} textColor={accent.onFill} testID='rules-done'>
               Done
             </Button>
           </View>

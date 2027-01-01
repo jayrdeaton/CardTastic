@@ -25,7 +25,7 @@ export const MEDAL_METALS: Record<ParMedal, string> = {
 const SHADOW_OFFSET = 2
 const SHADOW = 'rgba(0, 0, 0, 0.45)'
 
-// DialogHeader's own icon size (@tastic/hud), so this header sits exactly where every other dialog's does.
+// DialogHeader's own icon size (@rific/dialogs), so this header sits exactly where every other dialog's does.
 const ICON_SIZE = 32
 
 /** Hidden from screen readers: the copies of a glyph that only draw it (the header carries the label). */
@@ -33,7 +33,7 @@ const DECORATIVE = { accessibilityElementsHidden: true, importantForAccessibilit
 
 /**
  * One glyph (`render` draws it with the style it is handed) filled with `metal`, over its drop shadow. Native masks a gradient
- * View with the glyph (MaskedView, the pair auto-paper's FadingScrollView uses); the web has no masked view (its MaskedView only
+ * View with the glyph (MaskedView, the pair @rific/scroll-view's FadingScrollView uses); the web has no masked view (its MaskedView only
  * draws the mask), so there the glyph clips a CSS gradient to its own letters (background-clip: text).
  */
 function MetalGlyph({ metal, render }: { metal: string; render: (style: TextStyle) => ReactElement }) {
@@ -60,7 +60,7 @@ function MetalGlyph({ metal, render }: { metal: string; render: (style: TextStyl
 }
 
 /**
- * The win card's header: hud's DialogHeader (the trophy beside the title, its one form since hud 0.44), with both in the metal of
+ * The win card's header: @rific/dialogs' DialogHeader (the trophy beside the title, its one form since hud 0.44), with both in the metal of
  * the medal the score earned (parMedal) instead of a flat color. DialogHeader takes one flat color for both, so this draws the
  * same layout itself.
  */

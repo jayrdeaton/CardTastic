@@ -1,7 +1,7 @@
+import { commaString } from '@rific/core'
 import { type useToast } from '@rific/toaster'
 
 import type { PlayerPar } from '@/engine/par'
-import { commaString } from '@/utils/commaString'
 
 type InfoToast = ReturnType<typeof useToast>['info']
 

@@ -20,13 +20,14 @@ Limits: title 30, subtitle 30, promotional text 170 (editable any time without r
 
 `releaseNotes` (What's New) is in `info.en-US` for every version after the first one released. 1.3.0 went live on 2026-12-02 (the iTunes lookup for `com.infinitetoken.solitaire`, 2026-12-14), the first version on the App Store, so every version from the next one on has it.
 
-**What's New for the version after 1.3.0** (in `store.config.json`, 332 characters, drafted 2026-12-14; "each game" made "a game" 2026-12-15, since the eleven solitaire games share one How to Play). It covers everything since 1.3.0's build: 1.4.0's four lines (tagged 2026-12-01; the App Store still showed 1.3.0 on 2026-12-14) and the seats round. If 1.4.0 went out after all, only the first line is new:
+**What's New for 1.7.0** (in `store.config.json`, 399 characters, 2027-01-01). The App Store has 1.5.1, so it covers everything since; 1.6.0 was only ever on the web:
 
-> • Every player at Crazy Eights and Four Crowns picks a profile and keeps their own stats
-> • Smoother play and quicker screens, most of all on older phones
-> • How to Play opens over the board the first time you play a game
-> • Favorite a player to keep them at the top of every list
-> • Profiles that read clearly on the felt in light mode
+> • Settings is a full page now, with links to help and more free games
+> • On iPad, Stats and Profiles are easier to read, and on bigger screens the score and buttons stay under the board
+> • Pale player colors, like yellow, are easier to read
+> • Messages no longer cover the game's title
+> • In Golf, quick taps no longer play the card underneath
+> • Deleting a profile removes its stats and achievements too
 
 ## Screenshots (uploaded by hand)
 

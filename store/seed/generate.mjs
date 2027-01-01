@@ -219,7 +219,9 @@ try {
     logLevel: 'error',
     // @tastic/cards' index pulls in its React Native components; the rules only need its plain card helpers.
     alias: { '@': path.join(ROOT, 'src'), '@tastic/cards': path.join(ROOT, 'node_modules/@tastic/cards/src/types.ts') },
-    external: ['react-native', '@rific/core', 'react', 'react-redux']
+    external: ['react-native', 'react', 'react-redux'],
+    // @rific/core by its source, a file per helper, so the ones that need React Native fall away.
+    conditions: ['react-native']
   })
   const { run } = createRequire(import.meta.url)(bundleFile)
   const out = run(Date.now())

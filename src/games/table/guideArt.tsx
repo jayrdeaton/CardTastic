@@ -2,18 +2,21 @@
 // (components/GuideArt.tsx): plain Views in the live Paper theme.
 
 import { useAutoPaperTheme } from '@rific/auto-paper'
+import { useDialogAccent } from '@rific/dialogs'
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { Icon, Text } from 'react-native-paper'
 
 import { CARD_HEIGHT, CARD_WIDTH, MiniCard, PATH_WIDTH, PathDots, type Suit } from '@/components/GuideArt'
+import { usePickedColors } from '@/components/playerColors'
 
 /** A mini card, face up ([rank, suit]) or a back (null). */
 export type MiniCardSpec = [string, Suit] | null
 
-/** A face-down card: the theme's primary, framed like a mini card. */
+/** A face-down card: the player's color, framed like a mini card. */
 export function MiniBack({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors } = useAutoPaperTheme()
-  return <View style={[styles.card, { backgroundColor: colors.primary, borderColor: colors.outline }, style]} />
+  const { primary } = usePickedColors()
+  return <View style={[styles.card, { backgroundColor: primary, borderColor: colors.outline }, style]} />
 }
 
 export function Mini({ spec, style }: { spec: MiniCardSpec; style?: StyleProp<ViewStyle> }) {
@@ -22,7 +25,7 @@ export function Mini({ spec, style }: { spec: MiniCardSpec; style?: StyleProp<Vi
 
 /** Rows of mini cards, at `scale` of the guide's card size, so a whole grid fits the picture's height. */
 export function MiniGrid({ rows, scale, label, marks }: { rows: MiniCardSpec[][]; scale: number; label: string; marks?: { row: number; column: number; text: string }[] }) {
-  const { colors } = useAutoPaperTheme()
+  const { fill, onFill } = useDialogAccent()
   const gap = 4
   const columns = Math.max(...rows.map((row) => row.length))
   const width = columns * CARD_WIDTH + (columns - 1) * gap
@@ -32,8 +35,8 @@ export function MiniGrid({ rows, scale, label, marks }: { rows: MiniCardSpec[][]
       <View style={[styles.absolute, { height, left: (width * scale - width) / 2, top: (height * scale - height) / 2, transform: [{ scale }], width }]}>
         {rows.map((row, r) => row.map((spec, c) => <Mini key={`${r}-${c}`} spec={spec} style={[styles.absolute, { left: c * (CARD_WIDTH + gap), top: r * (CARD_HEIGHT + gap) }]} />))}
         {marks?.map(({ row, column, text }) => (
-          <View key={`${row}-${column}`} style={[styles.mark, { backgroundColor: colors.primary, left: column * (CARD_WIDTH + gap) + CARD_WIDTH - 12, top: row * (CARD_HEIGHT + gap) - 8 }]}>
-            <Text variant='labelSmall' style={{ color: colors.onPrimary }}>
+          <View key={`${row}-${column}`} style={[styles.mark, { backgroundColor: fill, left: column * (CARD_WIDTH + gap) + CARD_WIDTH - 12, top: row * (CARD_HEIGHT + gap) - 8 }]}>
+            <Text variant='labelSmall' style={{ color: onFill }}>
               {text}
             </Text>
           </View>

@@ -1,6 +1,8 @@
+import { commaString } from '@rific/core'
+import { ConfirmDialog } from '@rific/dialogs'
 import { Pressable, withFeedback } from '@rific/feedback-press'
 import { useToast } from '@rific/toaster'
-import { ConfirmDialog, CornerActionButtons } from '@tastic/hud/chrome'
+import { CornerActionButtons } from '@tastic/hud/chrome'
 import { useGuideCovering } from '@tastic/shell'
 import { useRouter } from 'expo-router'
 import { ReactNode, useEffect, useRef, useState } from 'react'
@@ -16,7 +18,6 @@ import { showParToast } from '@/games/shared/gameToasts'
 import { useSettings } from '@/hooks/useSettings'
 import { activeDailyScope } from '@/stores/dailyScope'
 import { useGameStats } from '@/stores/gameStats'
-import { commaString } from '@/utils/commaString'
 import { gameSetupHref } from '@/utils/setupHref'
 
 import { HintHandler, useAutoHint } from './autoHint'
@@ -730,8 +731,10 @@ const styles = StyleSheet.create({
   // sibling wins pointer-event hit-testing over an earlier one by DOM order alone unless
   // elevated explicitly (see PileView's identical stacking-context note), so every chrome layer
   // needs its own zIndex to reliably sit above the board and receive taps regardless of source
-  // order.
+  // order. The corner buttons' layer is the whole screen: Android leaves whatever is in a box with no height out
+  // of its accessibility tree, so TalkBack couldn't reach Back or Settings on a board.
   cornerButtons: {
+    bottom: 0,
     left: 0,
     position: 'absolute',
     right: 0,
